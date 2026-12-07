@@ -18,7 +18,6 @@ export class PsiLayout {
     { label: 'Agenda', link: '/psicologa/agenda' },
     { label: 'Pacientes', link: '/psicologa/pacientes' },
     { label: 'Fiscal', link: '/psicologa/fiscal' },
-    { label: 'Site', link: '/psicologa/meu-site' },
-    { label: 'Config', link: '/psicologa/config' },
+    { label: 'Meu site', link: '/psicologa/meu-site' },
   ];
 }

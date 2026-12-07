@@ -21,7 +21,7 @@ import { addDays, isoDate, parseDate, slugify, today, todayIso, token, uid } fro
  */
 
 const STORAGE_KEY = 'imgpsi-demo';
-const VERSAO = 2;
+const VERSAO = 3;
 
 export const HORARIOS_PADRAO = ['08:00', '09:00', '10:00', '11:00', '14:00', '15:00', '16:00', '17:00'];
 export const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -94,7 +94,7 @@ function isabela(): Psicologa {
   };
 
   const perfil: Perfil = {
-    nomeCompleto: 'Isabela Maria Albuquerque',
+    nomeCompleto: 'Isabela Maria Gomes',
     email: 'isabela@exemplo.com',
     senha: 'demo123',
     cpf: '123.456.789-09',

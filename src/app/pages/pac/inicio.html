@@ -1,5 +1,5 @@
 <app-band visao="VISÃO DO PACIENTE" [titulo]="'Olá, ' + primeiroNome()" [subtitulo]="'Sua terapia com ' + store.site().nomeExibicao">
-  <app-bell acoes [alerta]="pendentes().length > 0 || canceladas().length > 0" (clicar)="irPagar()" />
+  <app-bell acoes [itens]="notificacoes()" />
   <button acoes type="button" class="icon-btn" style="margin-left: 8px" (click)="sair()" aria-label="Sair">
     <app-icon nome="sair" [tamanho]="18" />
   </button>

@@ -2,7 +2,10 @@
   <div class="band-top">
     <span class="view-tag">VISÃO DA PSICÓLOGA</span>
     <span class="grow"></span>
-    <app-bell [alerta]="store.recibosPendentes().length > 0" (clicar)="ir('/psicologa/fiscal')" />
+    <app-bell [itens]="notificacoes()" />
+    <button type="button" class="icon-btn" style="margin-left: 8px" (click)="ir('/psicologa/config')" aria-label="Configurações">
+      <app-icon nome="engrenagem" [tamanho]="19" />
+    </button>
   </div>
   <div class="ola">
     @if (store.perfil().foto) {

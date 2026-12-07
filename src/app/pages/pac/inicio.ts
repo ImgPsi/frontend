@@ -1,9 +1,9 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Store } from '../../data/store';
-import { todayIso } from '../../data/util';
+import { diasAte, todayIso } from '../../data/util';
 import { Band } from '../../shared/band';
-import { Bell } from '../../shared/bell';
+import { Bell, Notificacao } from '../../shared/bell';
 import { Icon } from '../../shared/icon';
 import { BrlPipe, DataCurtaPipe, DataLongaPipe, DiaMesPipe, QuandoPipe } from '../../shared/pipes';
 
@@ -33,10 +33,43 @@ export class InicioPaciente {
     this.store.recibos().filter((r) => r.pacienteId === this.paciente()?.id).slice(0, 2),
   );
 
-  protected irPagar(): void {
-    const p = this.pendentes()[0];
-    this.router.navigate(p ? ['/paciente/pagar', p.id] : ['/paciente/pagar']);
-  }
+  protected readonly notificacoes = computed<Notificacao[]>(() => {
+    const n: Notificacao[] = [];
+    for (const c of this.canceladas()) {
+      n.push({
+        tipo: 'alert',
+        titulo: `Sessão de ${c.data.split('-').reverse().slice(0, 2).join('/')} cancelada`,
+        texto: c.motivoCancelamento,
+        link: '/paciente/agendar',
+      });
+    }
+    for (const p of this.pendentes()) {
+      n.push({
+        tipo: 'alert',
+        titulo: 'Pagamento pendente',
+        texto: `Sessão de ${p.data.split('-').reverse().slice(0, 2).join('/')} às ${p.hora}`,
+        link: `/paciente/pagar/${p.id}`,
+      });
+    }
+    const prox = this.proxima();
+    if (prox) {
+      const d = diasAte(prox.data);
+      n.push({
+        tipo: 'info',
+        titulo: d === 0 ? 'Sua sessão é hoje' : d === 1 ? 'Sua sessão é amanhã' : `Sua sessão é em ${d} dias`,
+        texto: `Às ${prox.hora} · ${prox.formato}`,
+      });
+    }
+    for (const r of this.store.recibos().filter((x) => x.pacienteId === this.paciente()?.id && x.status === 'transmitido').slice(0, 2)) {
+      n.push({
+        tipo: 'pos',
+        titulo: r.tipo === 'NFS-e' ? 'Nota fiscal disponível' : 'Recibo disponível',
+        texto: `Sessão de ${r.data.split('-').reverse().slice(0, 2).join('/')}`,
+        link: `/paciente/recibos/${r.id}`,
+      });
+    }
+    return n;
+  });
 
   protected sala(id: string): void {
     this.router.navigate(['/paciente/sala', id]);

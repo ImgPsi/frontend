@@ -2,12 +2,13 @@ import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Store } from '../../data/store';
 import { todayIso } from '../../data/util';
-import { Bell } from '../../shared/bell';
+import { Bell, Notificacao } from '../../shared/bell';
+import { Icon } from '../../shared/icon';
 import { BrlPipe, DataCurtaPipe, IniciaisPipe } from '../../shared/pipes';
 
 @Component({
   selector: 'app-painel',
-  imports: [Bell, BrlPipe, DataCurtaPipe, IniciaisPipe],
+  imports: [Bell, Icon, BrlPipe, DataCurtaPipe, IniciaisPipe],
   templateUrl: './painel.html',
   styleUrl: './painel.css',
 })
@@ -39,6 +40,39 @@ export class Painel {
   protected readonly canceladasMes = computed(() => {
     const mes = this.hoje.slice(0, 7);
     return this.store.sessoes().filter((s) => s.data.startsWith(mes) && s.status === 'cancelada').length;
+  });
+
+  protected readonly notificacoes = computed<Notificacao[]>(() => {
+    const n: Notificacao[] = [];
+    const pend = this.store.recibosPendentes().length;
+    if (pend) {
+      n.push({
+        tipo: 'alert',
+        titulo: `${pend} ${pend === 1 ? 'recibo aguardando' : 'recibos aguardando'} transmissão`,
+        texto: 'Receita Saúde · confirme no app oficial',
+        link: '/psicologa/fiscal',
+      });
+    }
+    for (const s of this.sessoesHoje().filter((x) => !x.pago)) {
+      n.push({
+        tipo: 'alert',
+        titulo: `${this.nome(s.pacienteId)} ainda não pagou`,
+        texto: `Sessão de hoje às ${s.hora}`,
+        link: '/psicologa/agenda',
+      });
+    }
+    for (const p of this.store.pacientes().filter((x) => !x.ativo)) {
+      n.push({
+        tipo: 'info',
+        titulo: `${p.nome.split(' ')[0]} ainda não ativou o acesso`,
+        texto: 'Reenvie o link de convite',
+        link: `/psicologa/pacientes/${p.id}`,
+      });
+    }
+    if (!this.store.site().publicado) {
+      n.push({ tipo: 'info', titulo: 'Seu blog está em rascunho', texto: 'Publique em "Meu site"', link: '/psicologa/meu-site' });
+    }
+    return n;
   });
 
   protected nome(pacienteId: string): string {

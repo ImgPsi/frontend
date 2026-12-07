@@ -60,7 +60,7 @@ Todas as telas já existem e o fluxo funciona de ponta a ponta com **dados simul
 | `/psicologa/pacientes` · `/novo` · `/:id` | Lista, cadastro com dados básicos + link de convite, e ficha com os registros (somente leitura) |
 | `/psicologa/fiscal` · `/fiscal/:id` | Regime (editável), recibos pendentes e emitidos, documento simulado |
 | `/psicologa/meu-site` | **Editor do blog**: modelo, cor (vale também para o app), fonte, textos e posts com imagens |
-| `/psicologa/config` | Configurações: foto, dados pessoais e profissionais, formato, valores, dias e horários, senha, sair |
+| `/psicologa/config` | Configurações (engrenagem ao lado do sino): foto, dados pessoais e profissionais, formato, valores, dias e horários, senha, sair |
 | `/paciente` | Início do paciente: próxima sessão, cancelamentos, pagamento pendente, valores, recibos |
 | `/paciente/agendar` | Calendário do mês + horários livres; também remarca (`?remarcar=ID`) |
 | `/paciente/pagar/:id` | Pagamento por Pix (QR ilustrativo) ou cartão (formulário de demonstração) |
