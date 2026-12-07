@@ -1,5 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { Store } from './data/store';
+import { aplicarTemaApp } from './data/theme';
 import { Toast } from './data/toast';
 
 @Component({
@@ -14,4 +16,9 @@ import { Toast } from './data/toast';
 })
 export class App {
   protected readonly toast = inject(Toast);
+  private readonly store = inject(Store);
+
+  constructor() {
+    effect(() => aplicarTemaApp(this.store.site().corPrincipal));
+  }
 }

@@ -1,20 +1,22 @@
 import { Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { Store } from '../../data/store';
 import { todayIso } from '../../data/util';
-import { BrlPipe, DataCurtaPipe } from '../../shared/pipes';
+import { Bell } from '../../shared/bell';
+import { BrlPipe, DataCurtaPipe, IniciaisPipe } from '../../shared/pipes';
 
 @Component({
   selector: 'app-painel',
-  imports: [RouterLink, BrlPipe, DataCurtaPipe],
+  imports: [Bell, BrlPipe, DataCurtaPipe, IniciaisPipe],
   templateUrl: './painel.html',
   styleUrl: './painel.css',
 })
 export class Painel {
   protected readonly store = inject(Store);
+  private readonly router = inject(Router);
   protected readonly hoje = todayIso();
 
-  protected readonly primeiroNome = computed(() => this.store.site().nome.split(' ')[0]);
+  protected readonly primeiroNome = computed(() => this.store.site().nomeExibicao.split(' ')[0]);
   protected readonly saudacao = (() => {
     const h = new Date().getHours();
     return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -27,15 +29,23 @@ export class Painel {
     const mes = this.hoje.slice(0, 7);
     return this.store
       .sessoes()
-      .filter((s) => s.pago && s.data.startsWith(mes))
+      .filter((s) => s.pago && s.status !== 'cancelada' && s.data.startsWith(mes))
       .reduce((t, s) => t + s.valor, 0);
   });
   protected readonly sessoesMes = computed(() => {
     const mes = this.hoje.slice(0, 7);
     return this.store.sessoes().filter((s) => s.data.startsWith(mes) && s.status !== 'cancelada').length;
   });
+  protected readonly canceladasMes = computed(() => {
+    const mes = this.hoje.slice(0, 7);
+    return this.store.sessoes().filter((s) => s.data.startsWith(mes) && s.status === 'cancelada').length;
+  });
 
   protected nome(pacienteId: string): string {
     return this.store.paciente(pacienteId)?.nome ?? 'Paciente';
+  }
+
+  protected ir(...rota: string[]): void {
+    this.router.navigate(rota);
   }
 }

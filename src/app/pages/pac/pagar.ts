@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PACIENTE_DEMO_ID, Store } from '../../data/store';
+import { Store } from '../../data/store';
 import { Toast } from '../../data/toast';
 import { todayIso } from '../../data/util';
 import { Band } from '../../shared/band';
@@ -29,7 +29,7 @@ export class Pagar {
 
   protected readonly pendentes = computed(() =>
     this.store
-      .sessoesDoPaciente(PACIENTE_DEMO_ID)
+      .sessoesDoPaciente(this.store.pacienteLogado()?.id ?? '')
       .filter((s) => s.status === 'agendada' && !s.pago && s.data >= todayIso()),
   );
 

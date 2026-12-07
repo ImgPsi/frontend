@@ -1,8 +1,8 @@
-<div class="blog" [attr.style]="tema()" [class.preview]="preview()" [class.aurora]="site().modelo === 'aurora'">
+<div class="blog" [attr.style]="tema()" [class.preview]="preview()">
   <header class="topo">
     <div>
-      <div class="marca">{{ site().nome }}</div>
-      <div class="cargo">Psicologia clínica · {{ site().crp }}</div>
+      <div class="marca">{{ site().nomeExibicao }}</div>
+      <div class="cargo">Psicologia clínica · CRP {{ perfil().crp }}</div>
     </div>
     <nav class="menu">
       <a href="#" (click)="irPara('sobre', $event)">Sobre</a>
@@ -12,25 +12,27 @@
   </header>
 
   @if (site().modelo === 'aurora') {
-    <section class="capa-aurora" [style.background-image]="'url(' + site().foto + ')'">
+    <section class="capa-aurora" [style.background-image]="perfil().foto ? 'url(' + perfil().foto + ')' : 'none'">
       <div class="veu"></div>
       <div class="capa-texto">
         <h1>{{ site().fraseLinha1 }} <em>{{ site().fraseLinha2 }}</em></h1>
-        <p>{{ site().cidade }} · online e presencial</p>
+        <p>{{ formatoTexto() }}</p>
       </div>
     </section>
   } @else {
-    <section class="capa-sereno">
+    <section class="capa-sereno" [class.sem-foto]="!perfil().foto">
       <div class="capa-texto">
         <h1>{{ site().fraseLinha1 }} <em>{{ site().fraseLinha2 }}</em></h1>
-        <p>{{ site().cidade }} · online e presencial</p>
+        <p>{{ formatoTexto() }}</p>
         @if (!preview()) {
-          <a class="cta-claro" routerLink="/paciente/agendar">Agendar uma sessão</a>
+          <a class="cta-claro" [routerLink]="['/site', site().slug, 'acesso']">Agendar uma sessão</a>
         } @else {
           <span class="cta-claro">Agendar uma sessão</span>
         }
       </div>
-      <img class="retrato" [src]="site().foto" [alt]="'Foto de ' + site().nome" />
+      @if (perfil().foto) {
+        <img class="retrato" [src]="perfil().foto" [alt]="'Foto de ' + site().nomeExibicao" />
+      }
     </section>
   }
 
@@ -55,9 +57,11 @@
 
     <section id="valores" class="valores">
       <h2>Valores e formato</h2>
-      <div class="linha"><span>Sessão individual · {{ site().duracao }} min</span><strong>{{ site().valorSessao | brl }}</strong></div>
-      <div class="linha"><span>Pacote mensal · 4 sessões</span><strong>{{ site().valorPacote | brl }}</strong></div>
-      <p class="nota">Atendimento online (sala de vídeo) ou presencial em {{ site().cidade }}. Pagamento por Pix ou cartão, com recibo emitido automaticamente.</p>
+      <div class="linha"><span>Sessão individual · {{ atend().duracao }} min</span><strong>{{ atend().valorSessao | brl }}</strong></div>
+      <div class="linha"><span>Pacote com 4 sessões</span><strong>{{ atend().valorPacote | brl }}</strong></div>
+      <p class="nota">
+        {{ formatoTexto() }}. Pagamento por Pix ou cartão, com recibo emitido automaticamente.
+      </p>
     </section>
 
     <section id="posts">
@@ -65,7 +69,11 @@
       @for (p of site().posts; track p.id) {
         @if (!preview()) {
           <a class="post" [routerLink]="['/site', site().slug, 'post', p.id]">
-            <span class="thumb" [class.alt]="$odd"></span>
+            @if (p.imagens.length) {
+              <img class="thumb-img" [src]="p.imagens[0]" alt="" />
+            } @else {
+              <span class="thumb" [class.alt]="$odd"></span>
+            }
             <span class="post-txt">
               <strong>{{ p.titulo }}</strong>
               <span>{{ p.resumo }}</span>
@@ -74,7 +82,11 @@
           </a>
         } @else {
           <div class="post">
-            <span class="thumb" [class.alt]="$odd"></span>
+            @if (p.imagens.length) {
+              <img class="thumb-img" [src]="p.imagens[0]" alt="" />
+            } @else {
+              <span class="thumb" [class.alt]="$odd"></span>
+            }
             <span class="post-txt">
               <strong>{{ p.titulo }}</strong>
               <span>{{ p.resumo }}</span>
@@ -89,17 +101,14 @@
   </main>
 
   <footer class="rodape">
-    <span>{{ site().nome }} · {{ site().crp }}</span>
+    <span>{{ site().nomeExibicao }} · CRP {{ perfil().crp }}</span>
     <span>Feito com <strong>ImgPsi</strong></span>
   </footer>
 
-  <div class="barra-cta">
-    @if (!preview()) {
-      <a class="cta" routerLink="/paciente/agendar">Agendar sessão</a>
+  @if (!preview()) {
+    <div class="barra-cta">
+      <a class="cta" [routerLink]="['/site', site().slug, 'acesso']">Agendar sessão</a>
       <a class="cta-sec" href="#" (click)="irPara('valores', $event)">Valores e horários</a>
-    } @else {
-      <span class="cta">Agendar sessão</span>
-      <span class="cta-sec">Valores e horários</span>
-    }
-  </div>
+    </div>
+  }
 </div>

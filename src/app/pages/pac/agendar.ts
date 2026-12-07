@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Formato } from '../../data/models';
-import { PACIENTE_DEMO_ID, Store } from '../../data/store';
+import { Store } from '../../data/store';
 import { Toast } from '../../data/toast';
 import { addDays, isoDate, somarMinutos, today } from '../../data/util';
 import { Band } from '../../shared/band';
@@ -26,7 +26,7 @@ export class Agendar {
 
   protected readonly dia = signal<string>(this.primeiroDiaLivre());
   protected readonly hora = signal<string | null>(null);
-  protected readonly formato = signal<Formato>('Online');
+  protected readonly formato = signal<Formato>(this.store.atendimento().modalidade === 'presencial' ? 'Presencial' : 'Online');
 
   protected readonly livres = computed(() => this.store.horariosLivres(this.dia()));
   protected readonly sessaoRemarcada = computed(() => {
@@ -35,7 +35,7 @@ export class Agendar {
   });
 
   protected fim(h: string): string {
-    return somarMinutos(h, this.store.site().duracao);
+    return somarMinutos(h, this.store.atendimento().duracao);
   }
 
   protected escolherDia(iso: string): void {
@@ -53,7 +53,9 @@ export class Agendar {
       this.router.navigate(antiga.pago ? ['/paciente'] : ['/paciente/pagar', antiga.id]);
       return;
     }
-    const id = this.store.agendar(PACIENTE_DEMO_ID, this.dia(), hora, this.formato());
+    const pac = this.store.pacienteLogado();
+    if (!pac) return;
+    const id = this.store.agendar(pac.id, this.dia(), hora, this.formato());
     this.toast.show('Horário reservado! Falta só o pagamento.');
     this.router.navigate(['/paciente/pagar', id]);
   }

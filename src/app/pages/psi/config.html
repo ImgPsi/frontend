@@ -1,0 +1,145 @@
+<app-band titulo="Configurações" subtitulo="Perfil, atendimento, horários e conta" voltarPara="/psicologa" />
+
+<main class="content">
+  <!-- Foto -->
+  <div class="card row">
+    @if (store.perfil().foto) {
+      <img class="avatar" [src]="store.perfil().foto" alt="" width="64" height="64" style="width: 64px; height: 64px" />
+    } @else {
+      <span class="initials" style="width: 64px; height: 64px; font-size: 20px">{{ store.perfil().nomeCompleto | iniciais }}</span>
+    }
+    <div class="grow">
+      <div class="strong">Foto do perfil</div>
+      <div class="muted small">Aparece no blog e para os pacientes</div>
+      <div class="actions" style="margin-top: 8px">
+        <label class="btn soft small-btn">
+          <app-icon nome="imagem" [tamanho]="15" /> Trocar foto
+          <input type="file" accept="image/*" hidden (change)="trocarFoto($event)" />
+        </label>
+        @if (store.perfil().foto) {
+          <button type="button" class="btn ghost small-btn" (click)="removerFoto()">Remover</button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Dados pessoais e profissionais -->
+  <h2 class="section-title">Dados pessoais e profissionais</h2>
+  <div class="card">
+    <label class="field"><span>Nome completo <i class="req">*</i></span>
+      <input class="input" [value]="dados().nomeCompleto" (input)="campo('nomeCompleto', $any($event.target).value)" />
+    </label>
+    <div class="row">
+      <label class="field grow"><span>CPF <i class="req">*</i></span>
+        <input class="input" inputmode="numeric" [value]="dados().cpf" (input)="campo('cpf', $any($event.target).value)" />
+      </label>
+      <label class="field grow"><span>CRP <i class="req">*</i></span>
+        <input class="input" placeholder="02/123456" [value]="dados().crp" (input)="campo('crp', $any($event.target).value)" />
+      </label>
+    </div>
+    <label class="field"><span>E-mail <i class="req">*</i></span>
+      <input class="input" type="email" [value]="dados().email" (input)="campo('email', $any($event.target).value)" />
+    </label>
+    <label class="field"><span>Telefone / WhatsApp</span>
+      <input class="input" type="tel" [value]="dados().telefone" (input)="campo('telefone', $any($event.target).value)" />
+    </label>
+    <label class="field"><span>CNPJ (se atende como pessoa jurídica)</span>
+      <input class="input" inputmode="numeric" placeholder="00.000.000/0001-00" [value]="dados().cnpj" (input)="campo('cnpj', $any($event.target).value)" />
+    </label>
+    <div class="row">
+      <label class="field" style="width: 130px"><span>CEP</span>
+        <input class="input" inputmode="numeric" placeholder="00000-000" [value]="dados().cep" (input)="campo('cep', $any($event.target).value)" />
+      </label>
+      <label class="field grow"><span>Endereço do consultório</span>
+        <input class="input" [value]="dados().endereco" (input)="campo('endereco', $any($event.target).value)" />
+      </label>
+    </div>
+    @if (tentouDados()) {
+      @for (e of errosDados(); track e) {
+        <p class="erro">{{ e }}</p>
+      }
+    }
+    <button type="button" class="btn block" style="margin-top: 16px" (click)="salvarDados()">Salvar dados</button>
+  </div>
+
+  <!-- Atendimento -->
+  <h2 class="section-title">Atendimento e valores</h2>
+  <div class="card">
+    <span class="small strong">Formato</span>
+    <div class="seg3">
+      <button type="button" [class.on]="modalidade() === 'online'" (click)="modalidade.set('online')">Só online</button>
+      <button type="button" [class.on]="modalidade() === 'presencial'" (click)="modalidade.set('presencial')">Só presencial</button>
+      <button type="button" [class.on]="modalidade() === 'ambos'" (click)="modalidade.set('ambos')">Os dois</button>
+    </div>
+    <div class="row">
+      <label class="field grow"><span>Duração (min)</span>
+        <input class="input" inputmode="numeric" [value]="duracao()" (input)="duracao.set($any($event.target).value)" />
+      </label>
+      <label class="field grow"><span>Sessão (R$)</span>
+        <input class="input" inputmode="decimal" [value]="valorSessao()" (input)="valorSessao.set($any($event.target).value)" />
+      </label>
+    </div>
+    <label class="field"><span>Pacote com 4 sessões (R$)</span>
+      <input class="input" inputmode="decimal" [value]="valorPacote()" (input)="valorPacote.set($any($event.target).value)" />
+    </label>
+    <button type="button" class="btn block" style="margin-top: 16px" [disabled]="!atendOk()" (click)="salvarAtendimento()">Salvar atendimento</button>
+  </div>
+
+  <!-- Disponibilidade -->
+  <h2 class="section-title">Dias e horários disponíveis</h2>
+  <div class="card">
+    @for (d of diasOrdem; track d) {
+      <div class="dia" [class.off]="!horarios()[d].length">
+        <div class="row between">
+          <strong class="small">{{ nomesDias[d] }}</strong>
+          <button type="button" class="switch" [class.on]="horarios()[d].length > 0" (click)="alternarDia(d)" [attr.aria-label]="'Atende ' + nomesDias[d]">
+            <span></span>
+          </button>
+        </div>
+        @if (horarios()[d].length) {
+          <div class="chips">
+            @for (h of horarios()[d]; track h) {
+              <span class="chip">{{ h }} <button type="button" class="x" (click)="removerHorario(d, h)" [attr.aria-label]="'Remover ' + h">&#215;</button></span>
+            }
+          </div>
+          <div class="add">
+            <input class="input" type="time" step="900" [value]="novoHorario()[d]" (input)="definirNovo(d, $any($event.target).value)" />
+            <button type="button" class="btn outline small-btn" (click)="adicionarHorario(d)">Adicionar</button>
+          </div>
+        } @else {
+          <p class="hint" style="margin: 4px 0 0">Não atende neste dia.</p>
+        }
+      </div>
+    }
+    <div class="actions" style="margin-top: 14px">
+      <button type="button" class="btn" (click)="salvarHorarios()">Salvar horários</button>
+      <button type="button" class="btn ghost small-btn" (click)="copiarSegunda()">Copiar segunda para os dias úteis</button>
+    </div>
+  </div>
+
+  <!-- Conta -->
+  <h2 class="section-title">Conta</h2>
+  <div class="card">
+    <span class="small strong">Trocar senha</span>
+    <label class="field"><span>Senha atual</span>
+      <input class="input" type="password" autocomplete="current-password" [value]="senhaAtual()" (input)="senhaAtual.set($any($event.target).value)" />
+    </label>
+    <div class="row">
+      <label class="field grow"><span>Nova senha</span>
+        <input class="input" type="password" autocomplete="new-password" [value]="senhaNova()" (input)="senhaNova.set($any($event.target).value)" />
+      </label>
+      <label class="field grow"><span>Confirmar</span>
+        <input class="input" type="password" autocomplete="new-password" [value]="senhaNova2()" (input)="senhaNova2.set($any($event.target).value)" />
+      </label>
+    </div>
+    @if (erroSenha()) {
+      <p class="erro">{{ erroSenha() }}</p>
+    }
+    <button type="button" class="btn outline block" style="margin-top: 14px" (click)="trocarSenha()">Alterar senha</button>
+  </div>
+
+  <button type="button" class="btn danger block" style="margin-top: 14px" (click)="sair()">
+    <app-icon nome="sair" [tamanho]="17" /> Sair do app
+  </button>
+  <button type="button" class="btn ghost block" style="margin-top: 6px" (click)="restaurar()">Restaurar dados de demonstração</button>
+</main>
