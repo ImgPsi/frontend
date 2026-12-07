@@ -1,0 +1,11 @@
+.regimes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.regimes button {
+  text-align: left; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 12px 14px; color: var(--ink-soft);
+}
+.regimes button strong { display: block; font-size: 14px; color: var(--ink); }
+.regimes button span { font-size: 12px; }
+.regimes button.on { border-color: var(--primary); background: var(--hilite-t); }
+.regimes button.on strong { color: var(--primary-hover); }
+.total { font-family: var(--font-head); font-weight: 700; font-size: 24px; }
+.barra { height: 6px; border-radius: 3px; background: #EFEAF8; margin: 12px 0 6px; overflow: hidden; }
+.barra span { display: block; height: 100%; background: var(--hilite); border-radius: 3px; }

@@ -1,0 +1,76 @@
+<header class="band">
+  <div class="band-top">
+    <span class="view-tag">VISÃO DA PSICÓLOGA</span>
+    <span class="grow"></span>
+    <a class="icon-btn" routerLink="/psicologa/fiscal" aria-label="Notificações">
+      &#128276;
+      @if (store.recibosPendentes().length) {
+        <span class="dot"></span>
+      }
+    </a>
+  </div>
+  <div class="ola">
+    <img class="avatar" [src]="store.site().foto" alt="" width="52" height="52" />
+    <div>
+      <div class="sub" style="margin: 0">{{ saudacao }},</div>
+      <h1 style="margin: 0">{{ primeiroNome() }}</h1>
+    </div>
+  </div>
+  <p class="sub">
+    @if (sessoesHoje().length) {
+      Hoje você tem {{ sessoesHoje().length }} {{ sessoesHoje().length === 1 ? 'sessão' : 'sessões' }} · a próxima é às {{ sessoesHoje()[0].hora }}
+    } @else {
+      Nenhuma sessão hoje. Bom descanso!
+    }
+  </p>
+</header>
+
+<main class="content">
+  <div class="stats">
+    <div class="card">
+      <span class="muted small strong">Faturamento do mês</span>
+      <div class="num">{{ faturamentoMes() | brl }}</div>
+      <span class="small muted"><i class="pt pos"></i>{{ sessoesMes() }} sessões no mês</span>
+    </div>
+    <div class="card">
+      <span class="muted small strong">Comparecimento</span>
+      <div class="num">96%</div>
+      <span class="small muted"><i class="pt"></i>1 falta no mês</span>
+    </div>
+  </div>
+
+  @if (store.recibosPendentes().length) {
+    <a class="notice alert pend" routerLink="/psicologa/fiscal">
+      <span class="ico alert">!</span>
+      <div class="grow">
+        <div class="strong small">{{ store.recibosPendentes().length }} {{ store.recibosPendentes().length === 1 ? 'recibo aguardando' : 'recibos aguardando' }} transmissão</div>
+        <div class="muted small">Receita Saúde · resolva em 1 minuto</div>
+      </div>
+      <span>&#8250;</span>
+    </a>
+  }
+
+  <h2 class="section-title">Próximos atendimentos <a routerLink="/psicologa/agenda">Agenda</a></h2>
+  @for (s of proximas(); track s.id; let i = $index) {
+    <a class="card row atend" [routerLink]="['/psicologa/pacientes', s.pacienteId]">
+      <span class="time-box" [class.now]="i === 0">{{ s.hora }}</span>
+      <div class="grow">
+        <div class="strong small">{{ nome(s.pacienteId) }}</div>
+        <div class="muted small">{{ s.data === hoje ? 'Hoje' : (s.data | dataCurta) }} · {{ s.formato }}</div>
+      </div>
+      @if (!s.pago) {
+        <span class="badge alert">A pagar</span>
+      } @else if (i === 0) {
+        <span class="ponto-notif"></span>
+      }
+    </a>
+  } @empty {
+    <div class="card empty">Nenhum atendimento marcado.</div>
+  }
+
+  <a class="notice pos blog" [routerLink]="['/site', store.site().slug]">
+    <span class="ico pos">&#10003;</span>
+    <span class="grow small strong">{{ store.site().publicado ? 'Blog no ar' : 'Blog em rascunho' }} · imgpsi.com.br/{{ store.site().slug }}</span>
+    <span>&#8250;</span>
+  </a>
+</main>

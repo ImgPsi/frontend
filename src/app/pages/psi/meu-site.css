@@ -1,0 +1,24 @@
+.previa { height: 330px; overflow: hidden; border-radius: 14px; border: 1px solid var(--line); position: relative; background: #FCFBFD; }
+.previa-escala { width: 620px; transform: scale(.55); transform-origin: top left; pointer-events: none; }
+.abas { display: flex; background: #EFEAF8; border-radius: 999px; padding: 4px; margin-top: 18px; }
+.abas button { flex: 1; border: 0; background: none; padding: 10px 4px; border-radius: 999px; font-weight: 600; font-size: 13px; color: var(--ink-soft); }
+.abas button.on { background: #fff; color: var(--primary-hover); box-shadow: 0 2px 8px rgba(33,24,43,.08); }
+.opcoes2, .opcoes3 { display: grid; gap: 10px; }
+.opcoes2 { grid-template-columns: 1fr 1fr; }
+.opcoes3 { grid-template-columns: 1fr 1fr 1fr; }
+.opcao {
+  background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 12px; text-align: left; color: var(--ink);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.opcoes3 .opcao { align-items: center; text-align: center; }
+.opcao.on { border-color: var(--primary); background: var(--hilite-t); }
+.aa { font-size: 28px; line-height: 1.2; }
+.mini { height: 56px; border-radius: 10px; margin-bottom: 6px; background: linear-gradient(90deg, var(--primary) 0 58%, var(--hilite) 58% 100%); }
+.mini.aurora { background: linear-gradient(180deg, #CFC3E6 0%, var(--primary-hover) 100%); }
+.cores { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.cor { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--line); position: relative; }
+.cor.on { box-shadow: 0 0 0 2.5px var(--primary); }
+.cor.livre { display: grid; place-items: center; background: var(--muted-bg); color: var(--primary-hover); font-weight: 700; cursor: pointer; overflow: hidden; }
+.cor.livre input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.post-head { display: flex; width: 100%; align-items: center; gap: 8px; background: none; border: 0; padding: 0; text-align: left; color: var(--ink); }
+label.btn { cursor: pointer; }

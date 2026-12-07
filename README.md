@@ -1,2 +1,160 @@
-# frontend
-Aplicação para psicólogos que reúne site profissional, agenda, pagamento e nota fiscal em um só lugar
+# ImgPsi — Frontend
+
+Interface web do **ImgPsi**, plataforma "tudo em um" para psicólogos brasileiros: blog pessoal personalizável, agenda online, pagamento (Pix e cartão), documento fiscal automático (NFS-e ou Receita Saúde) e área clínica (prontuário eletrônico e sala de vídeo).
+
+> Repositório irmão: [ImgPsi/backend](https://github.com/ImgPsi/backend) (Django/Python).
+>
+> **Status:** MVP navegável com todas as telas e dados simulados. Veja "Rodando localmente" abaixo.
+
+---
+
+## A ideia
+
+O psicólogo hoje junta três ou quatro ferramentas que não conversam entre si: o site (Wix ou um freelancer), a agenda e os pacientes (PsicoManager, Sinappsy…), o Pix cobrado à mão e a parte fiscal resolvida com a prefeitura ou o contador. O ImgPsi junta tudo isso num produto só, com módulos que se ligam e desligam conforme o plano.
+
+### Três "frentes" de interface neste repositório
+
+| Frente | Quem usa | O que tem |
+|---|---|---|
+| **Blog público** | Qualquer visitante (futuro paciente) | Página do psicólogo com capa, "Sobre mim", abordagem, posts e botão de agendar. Aparência definida pelo próprio psicólogo. |
+| **Painel do psicólogo** | Psicólogo (cliente do ImgPsi) | Agenda, pacientes, financeiro, documentos fiscais, prontuário e **"Meu site"**: personalização de cores, fontes, imagem de capa, textos e posts. |
+| **Área do paciente** | Paciente do psicólogo | Próxima sessão, agendar, pagar, valores e notas fiscais/recibos. |
+
+O ImgPsi **não é um app de busca de psicólogos**. O paciente chega pelo link que o profissional divulga (ex.: `isabelamaria.imgpsi.com.br`).
+
+### Identidade visual (v1)
+
+| Elemento | Cor |
+|---|---|
+| Botões principais | `#7C3AED` |
+| Hover dos botões | `#5B21B6` |
+| Fundo geral | `#FAF9FC` |
+| Cards | `#FFFFFF` |
+| Destaques e indicadores | `#A78BFA` |
+| Links | `#6D28D9` |
+| Informações positivas | `#14B8A6` |
+| Alertas | `#F0B45A` |
+| Notificações | `#EC4899` |
+| Textos | `#21182B` |
+
+Elementos de assinatura do layout: faixa roxa com borda curva no topo, menu inferior flutuante escuro em formato de pílula, etiqueta indicando a visão (psicóloga/paciente) e títulos em Poppins. O design não deve imitar o de concorrentes (ex.: psiOne).
+
+> Essa paleta é a do **app**. O **blog** de cada psicólogo usa as cores e fontes que ele escolher em "Meu site".
+
+---
+
+## Status: MVP navegável (sem backend)
+
+Todas as telas já existem e o fluxo funciona de ponta a ponta com **dados simulados**. Nada vai para servidor: o estado fica em memória e é salvo no `localStorage` do navegador, então as edições continuam lá depois de recarregar a página.
+
+| Rota | Tela |
+|---|---|
+| `/` | Início da demonstração: escolher visão da psicóloga, do paciente ou o blog |
+| `/site/isabela-maria` | **Blog público** (modelos Sereno e Aurora), com posts em `/site/isabela-maria/post/:id` |
+| `/psicologa` | Painel: sessões do dia, faturamento, pendências fiscais, próximos atendimentos |
+| `/psicologa/agenda` | Agenda dos próximos 14 dias; marcar sessão como realizada |
+| `/psicologa/pacientes` | Lista e busca de pacientes; cadastrar novo |
+| `/psicologa/pacientes/:id` | Prontuário: registrar evolução com temas; histórico |
+| `/psicologa/fiscal` | Regime PF (Receita Saúde) ou PJ (NFS-e); recibos pendentes e emitidos; Carnê-Leão do mês |
+| `/psicologa/meu-site` | **Editor do blog** com prévia ao vivo: modelo, cor, fonte, foto, textos, posts e valores |
+| `/paciente` | Início do paciente: próxima sessão, pagamento pendente, valores, recibos |
+| `/paciente/agendar` | Calendário do mês + horários livres; também remarca (`?remarcar=ID`) |
+| `/paciente/pagar/:id` | Pagamento por Pix (QR ilustrativo) ou cartão (formulário de demonstração) |
+| `/paciente/recibos` | Recibos e notas fiscais |
+| `/paciente/sala/:id` | Sala de vídeo simulada |
+
+**Fluxo para apresentar:** em "Meu site", mude cor, fonte e textos → abra o blog → "Agendar sessão" → escolha dia e horário → pague com Pix → veja o recibo do paciente → na visão da psicóloga, o recibo aparece em "Fiscal" para transmitir. O botão **"Restaurar dados de demonstração"** na tela inicial volta tudo ao estado original.
+
+> A foto da Isabela fica em `public/isabela.jpg` e é publicada junto com o site. Troque por outra imagem se ela não tiver autorizado o uso público.
+
+## Rodando localmente
+
+Requisitos: **Node.js 22.12 ou mais novo** (exigência do Angular 22).
+
+```bash
+npm install
+npm start            # http://localhost:4200
+```
+
+Build de produção: `npm run build` (saída em `dist/imgpsi/browser`).
+
+## Deploy grátis na Vercel
+
+1. Em [vercel.com](https://vercel.com), **Add New → Project** e importe o repositório `ImgPsi/frontend`.
+2. Deixe as configurações padrão: o `vercel.json` já define o comando de build, a pasta de saída e o redirecionamento das rotas para o `index.html`.
+3. **Deploy.** Cada push na `main` publica de novo, e cada pull request ganha um link de prévia.
+
+## Stack
+
+| Camada | Escolha |
+|---|---|
+| Framework | Angular 22 (componentes standalone, signals, controle de fluxo `@if`/`@for`) |
+| Estilo | CSS puro com variáveis (paleta abaixo); sem biblioteca de componentes |
+| Fontes | Google Fonts: Poppins (títulos do app), Inter (texto), Crimson Text (opção serifada do blog) |
+| Dados | Serviço `Store` com signals + `localStorage` (`src/app/data/store.ts`) |
+| Hospedagem | Vercel (plano Hobby, gratuito) |
+| Backend (próximo passo) | API Django no Render (repositório `ImgPsi/backend`) |
+
+### Ligando ao backend depois
+
+Hoje as telas só conversam com o `Store`. Quando a API existir, basta trocar os métodos do `Store` (`agendar`, `pagar`, `atualizarSite`…) por chamadas HTTP (`HttpClient`), sem mexer nas telas. Lembrete: no plano gratuito do Render, a API **dorme após 15 minutos sem uso** e leva cerca de 1 minuto para acordar, então vale mostrar um carregamento amigável na primeira chamada.
+
+## Escolhas para o MVP (gratuitas e simples)
+
+| Necessidade | Escolha no MVP |
+|---|---|
+| Componentes | CSS próprio (já feito); nenhuma biblioteca para instalar |
+| Estado | Signals nativos |
+| Blog público | Rotas do próprio Angular (`/site/:slug`) |
+| Endereço do blog | Caminho (`imgpsi.com.br/site/nome`) em vez de subdomínio |
+| Formulários | Campos simples com signals (sem biblioteca) |
+| Upload de foto | Lida no navegador e reduzida para caber no `localStorage`; depois vai para o Cloudinary via backend |
+| Pix | QR ilustrativo; o real virá do gateway de pagamento |
+| Deploy | Vercel Hobby |
+| Erros | Sentry (plano Free), quando houver usuários de teste |
+
+## Depois do MVP: opções permanentes e escaláveis
+
+| Tema | Opções |
+|---|---|
+| SEO do blog | Angular SSR (`@angular/ssr`) na Vercel; ou pré-renderização por psicólogo |
+| Subdomínio por psicólogo | Domínio curinga `*.imgpsi.com.br` na Vercel; domínio próprio no plano Completo |
+| Componentes | Tailwind + componentes próprios, PrimeNG, Angular Material, Spartan/ui |
+| Estado | NgRx SignalStore quando o painel crescer |
+| Cliente da API | Gerado do OpenAPI do backend (`ng-openapi-gen` / `openapi-generator`) |
+| Agenda avançada | FullCalendar |
+| Editor de posts | TipTap (`ngx-tiptap`), ngx-quill |
+| Gráficos | Chart.js (`ng2-charts`), ECharts |
+| App instalável | PWA (`@angular/pwa`); Capacitor para as lojas |
+| Testes | Vitest/Jest + Playwright |
+
+## Estrutura
+
+```
+public/                 # favicon e foto padrão do blog
+src/
+  styles.css            # paleta, faixa roxa, cards, botões, menu em pílula
+  app/
+    app.routes.ts       # todas as rotas
+    data/               # modelos, Store (estado + localStorage), utilitários, toast
+    shared/             # faixa do topo, menu, calendário, QR, blog (view + tema), pipes
+    pages/
+      home/             # escolha da visão
+      blog/             # blog público e post
+      psi/              # painel, agenda, pacientes, prontuário, fiscal, meu site
+      pac/              # início, agendar, pagar, recibos, sala
+```
+
+## Roadmap
+
+| Fase | Entrega |
+|---|---|
+| 0 — Validação | Protótipo clicável do blog e da agenda |
+| 1 — MVP | Blog com templates + "Meu site" + agendamento do paciente |
+| 2 — Pagamento e fiscal PJ | Checkout Pix/cartão, telas de NFS-e |
+| 3 — Fiscal PF e prontuário | Fluxo assistido do Receita Saúde, prontuário |
+| 4 — Clínica | Sala de vídeo, domínio próprio, múltiplos profissionais |
+
+## Licença
+
+Veja [LICENSE](LICENSE).

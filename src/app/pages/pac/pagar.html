@@ -1,0 +1,106 @@
+<app-band visao="VISÃO DO PACIENTE" [voltar]="true" titulo="Pagamento" />
+
+<main class="content">
+  @if (sessao(); as s) {
+    <div class="card row">
+      <div class="grow">
+        <div class="strong">Sessão com {{ store.site().nome }}</div>
+        <div class="muted small">{{ s.data | dataCurta }} · {{ s.hora }} · {{ s.formato }}</div>
+      </div>
+      <div class="total">{{ s.valor | brl }}</div>
+    </div>
+
+    @if (s.pago) {
+      <div class="card sucesso">
+        <div class="check">&#10003;</div>
+        <h2>Pagamento confirmado</h2>
+        <p class="muted">
+          Sua sessão de {{ s.data | dataCurta }} às {{ s.hora }} está garantida.
+          @if (store.regime() === 'PF') {
+            O recibo do Receita Saúde será emitido pela psicóloga e aparecerá em "Recibos".
+          } @else {
+            A nota fiscal (NFS-e) foi emitida automaticamente e já está em "Recibos".
+          }
+        </p>
+        <a class="btn block" routerLink="/paciente">Voltar ao início</a>
+        <a class="btn ghost block" routerLink="/paciente/recibos">Ver recibos</a>
+      </div>
+    } @else {
+      <div class="seg">
+        <button type="button" [class.on]="metodo() === 'pix'" (click)="metodo.set('pix')">Pix</button>
+        <button type="button" [class.on]="metodo() === 'cartao'" (click)="metodo.set('cartao')">Cartão de crédito</button>
+      </div>
+
+      @if (metodo() === 'pix') {
+        <div class="card qr-card">
+          <div class="qr">
+            <app-qr-code [semente]="s.id" />
+            <span class="qr-marca">i</span>
+          </div>
+          <p class="muted small" style="text-align: center">Abra o app do seu banco e escaneie, ou copie o código</p>
+          <div class="copia">
+            <span class="codigo">{{ codigoPix() }}</span>
+            <button type="button" class="link-btn" (click)="copiar()">Copiar</button>
+          </div>
+        </div>
+        <div class="notice pos" style="margin-top: 12px">
+          <span class="ico pos">&#10003;</span>
+          <div class="small">
+            <div class="strong">Cobrança antecipada</div>
+            <div class="muted">Seu horário fica garantido ao pagar agora.</div>
+          </div>
+        </div>
+        <button type="button" class="btn block" style="margin-top: 18px" (click)="confirmar()">Já paguei</button>
+        <p class="muted small" style="text-align: center">Demonstração: o QR Code é ilustrativo e nenhum valor é cobrado.</p>
+      } @else {
+        <div class="card">
+          <label class="field">
+            <span>Número do cartão</span>
+            <input class="input" inputmode="numeric" placeholder="0000 0000 0000 0000" [value]="cartao().numero" (input)="campo('numero', $any($event.target).value)" />
+          </label>
+          <label class="field">
+            <span>Nome impresso no cartão</span>
+            <input class="input" [value]="cartao().nome" (input)="campo('nome', $any($event.target).value)" />
+          </label>
+          <div class="row">
+            <label class="field grow">
+              <span>Validade</span>
+              <input class="input" placeholder="MM/AA" [value]="cartao().validade" (input)="campo('validade', $any($event.target).value)" />
+            </label>
+            <label class="field grow">
+              <span>CVV</span>
+              <input class="input" inputmode="numeric" placeholder="123" [value]="cartao().cvv" (input)="campo('cvv', $any($event.target).value)" />
+            </label>
+          </div>
+        </div>
+        <div class="notice alert small" style="margin-top: 12px">
+          <span class="ico alert">!</span>
+          <span>Ambiente de demonstração: não digite dados reais de cartão.</span>
+        </div>
+        <button type="button" class="btn block" style="margin-top: 18px" [disabled]="!cartaoOk()" (click)="confirmar()">
+          Pagar {{ s.valor | brl }}
+        </button>
+      }
+    }
+  } @else {
+    <div class="card">
+      <span class="eyebrow">Pagamentos pendentes</span>
+      @for (p of pendentes(); track p.id) {
+        <a class="list-row pend" [routerLink]="['/paciente/pagar', p.id]">
+          <span class="grow">
+            <span class="strong">{{ p.data | dataCurta }} · {{ p.hora }}</span>
+            <span class="muted small" style="display: block">{{ p.formato }}</span>
+          </span>
+          <strong>{{ p.valor | brl }}</strong>
+          <span>&#8250;</span>
+        </a>
+      } @empty {
+        <div class="empty">
+          Nada a pagar por enquanto. &#10003;
+          <br />
+          <a routerLink="/paciente/agendar">Agendar uma sessão</a>
+        </div>
+      }
+    </div>
+  }
+</main>

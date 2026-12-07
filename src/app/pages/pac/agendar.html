@@ -1,0 +1,53 @@
+<app-band visao="VISÃO DO PACIENTE" [voltar]="true" [titulo]="sessaoRemarcada() ? 'Remarcar sessão' : 'Agendar sessão'">
+  <div class="com">
+    <img class="avatar" [src]="store.site().foto" alt="" width="26" height="26" />
+    <span>com {{ store.site().nome }} · {{ store.site().duracao }} min · {{ store.site().valorSessao | brl }}</span>
+  </div>
+</app-band>
+
+<main class="content">
+  <div class="card">
+    <app-calendar [temHorario]="temHorario" [selecionado]="dia()" (escolher)="escolherDia($event)" />
+  </div>
+
+  <div class="formato">
+    <button type="button" class="chip" [class.on]="formato() === 'Online'" (click)="formato.set('Online')">Online</button>
+    <button type="button" class="chip" [class.on]="formato() === 'Presencial'" (click)="formato.set('Presencial')">Presencial</button>
+  </div>
+
+  <h2 class="section-title">
+    {{ dia() | dataLonga }}
+    <span class="livres">{{ livres().length }} {{ livres().length === 1 ? 'livre' : 'livres' }}</span>
+  </h2>
+
+  <div class="linha-tempo">
+    @for (h of livres(); track h) {
+      <button type="button" class="horario" [class.sel]="hora() === h" (click)="hora.set(h)">
+        <span class="bolinha"></span>
+        <span class="caixa">
+          <strong>{{ h }}</strong>
+          <span class="muted small">até {{ fim(h) }} · {{ formato() === 'Online' ? 'Online' : 'Presencial · ' + store.site().cidade }}</span>
+          @if (hora() === h) {
+            <span class="ok">&#10003;</span>
+          }
+        </span>
+      </button>
+    } @empty {
+      <div class="card empty">Sem horários livres neste dia. Escolha outro dia marcado com ponto.</div>
+    }
+  </div>
+
+  <div class="resumo card" [class.vazio]="!hora()">
+    <div class="grow">
+      <span class="eyebrow">Seu horário</span>
+      @if (hora(); as h) {
+        <div class="quando">{{ dia() | dataCurta }} · {{ h }}</div>
+      } @else {
+        <div class="quando muted">Escolha um horário</div>
+      }
+    </div>
+    <button type="button" class="btn" [disabled]="!hora()" (click)="confirmar()">
+      {{ sessaoRemarcada() ? 'Remarcar' : 'Pagar' }} &#8594;
+    </button>
+  </div>
+</main>

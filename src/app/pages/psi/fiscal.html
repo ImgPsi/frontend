@@ -1,0 +1,71 @@
+<app-band titulo="Documento fiscal" subtitulo="Emitido conforme o seu regime" />
+
+<main class="content">
+  <div class="card">
+    <span class="eyebrow">Seu regime</span>
+    <div class="regimes">
+      <button type="button" [class.on]="store.regime() === 'PF'" (click)="regime('PF')">
+        <strong>Pessoa física</strong>
+        <span>CPF · Receita Saúde</span>
+      </button>
+      <button type="button" [class.on]="store.regime() === 'PJ'" (click)="regime('PJ')">
+        <strong>Pessoa jurídica</strong>
+        <span>CNPJ · NFS-e</span>
+      </button>
+    </div>
+    <p class="muted small" style="margin: 12px 0 0">
+      @if (store.regime() === 'PF') {
+        Depois de cada pagamento, o recibo do Receita Saúde fica pré-preenchido. Você só confirma no app oficial, com o seu gov.br.
+      } @else {
+        Depois de cada pagamento, a NFS-e é emitida automaticamente pela API fiscal da sua prefeitura.
+      }
+    </p>
+  </div>
+
+  <h2 class="section-title">Aguardando transmissão</h2>
+  @for (r of store.recibosPendentes(); track r.id) {
+    <div class="card">
+      <div class="row">
+        <span class="ico alert">!</span>
+        <div class="grow">
+          <div class="strong small">{{ r.tipo }} · {{ nome(r.pacienteId) }}</div>
+          <div class="muted small">Sessão de {{ r.data | dataCurta }} · {{ r.valor | brl }}</div>
+        </div>
+      </div>
+      <div class="row" style="margin-top: 12px">
+        <button type="button" class="btn soft small-btn" (click)="abrirReceita()">Abrir Receita Saúde</button>
+        <button type="button" class="link-btn" (click)="transmitir(r.id)">Já transmiti</button>
+      </div>
+    </div>
+  } @empty {
+    <div class="notice pos">
+      <span class="ico pos">&#10003;</span>
+      <span class="small strong">Tudo em dia! Nenhum recibo pendente.</span>
+    </div>
+  }
+
+  <div class="card" style="margin-top: 14px">
+    <span class="eyebrow">Carnê-Leão · este mês</span>
+    <div class="row between" style="margin-top: 6px">
+      <span class="total">{{ totalMes() | brl }}</span>
+      <span class="muted small strong">{{ qtdMes() }} {{ qtdMes() === 1 ? 'documento' : 'documentos' }}</span>
+    </div>
+    <div class="barra"><span [style.width.%]="progresso()"></span></div>
+    <span class="muted small">{{ progresso() }}% transmitido</span>
+  </div>
+
+  <h2 class="section-title">Emitidos</h2>
+  <div class="card">
+    @for (r of emitidos(); track r.id) {
+      <div class="list-row">
+        <span class="grow">
+          <span class="strong small" style="display: block">{{ r.tipo }} · {{ nome(r.pacienteId) }}</span>
+          <span class="muted small">{{ r.data | dataCurta }}</span>
+        </span>
+        <strong class="small">{{ r.valor | brl }}</strong>
+      </div>
+    } @empty {
+      <div class="empty">Nenhum documento emitido ainda.</div>
+    }
+  </div>
+</main>

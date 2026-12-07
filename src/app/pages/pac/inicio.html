@@ -1,0 +1,82 @@
+<app-band visao="VISÃO DO PACIENTE" [titulo]="'Olá, ' + primeiroNome()" [subtitulo]="'Sua terapia com ' + store.site().nome">
+  <button acoes type="button" class="icon-btn" (click)="irPagar()" aria-label="Notificações">
+    &#128276;
+    @if (pendentes().length) {
+      <span class="dot"></span>
+    }
+  </button>
+</app-band>
+
+<main class="content">
+  @if (proxima(); as s) {
+    <div class="card">
+      <div class="row between">
+        <span class="eyebrow">Próxima sessão</span>
+        <span class="badge">{{ s.data | quando }}</span>
+      </div>
+      <div class="row" style="margin-top: 12px">
+        <img class="avatar" [src]="store.site().foto" alt="" width="48" height="48" />
+        <div class="grow">
+          <div style="font-family: var(--font-head); font-weight: 500; font-size: 16px">{{ s.data | dataLonga }}</div>
+          <div class="muted small">{{ s.hora }} · {{ store.site().duracao }} min · {{ s.formato }}</div>
+        </div>
+      </div>
+      <div class="row" style="margin-top: 14px">
+        @if (s.formato === 'Online') {
+          <a class="btn small-btn" [routerLink]="['/paciente/sala', s.id]">Entrar na sala</a>
+        } @else {
+          <span class="badge">Presencial · {{ store.site().cidade }}</span>
+        }
+        <span class="grow"></span>
+        <a class="link-btn" routerLink="/paciente/agendar" [queryParams]="{ remarcar: s.id }">Remarcar</a>
+      </div>
+    </div>
+  } @else {
+    <div class="card">
+      <span class="eyebrow">Próxima sessão</span>
+      <p class="muted">Você não tem sessões marcadas.</p>
+      <a class="btn block" routerLink="/paciente/agendar">Agendar sessão</a>
+    </div>
+  }
+
+  @for (p of pendentes(); track p.id) {
+    <div class="notice alert" style="margin-top: 12px">
+      <span class="ico alert">!</span>
+      <div class="grow">
+        <div class="strong small">Pagamento pendente</div>
+        <div class="muted small">Sessão de {{ p.data | dataCurta }} · {{ p.valor | brl }}</div>
+      </div>
+      <a [routerLink]="['/paciente/pagar', p.id]">Pagar</a>
+    </div>
+  }
+
+  <h2 class="section-title">Valores</h2>
+  <div class="card">
+    <div class="list-row">
+      <span class="grow">Sessão individual · {{ store.site().duracao }} min</span>
+      <strong>{{ store.site().valorSessao | brl }}</strong>
+    </div>
+    <div class="list-row">
+      <span class="grow">Pacote mensal · 4 sessões</span>
+      <strong>{{ store.site().valorPacote | brl }}</strong>
+    </div>
+  </div>
+
+  <h2 class="section-title">Notas fiscais e recibos <a routerLink="/paciente/recibos">Ver todos</a></h2>
+  @for (r of recibos(); track r.id) {
+    <div class="card row">
+      <span class="initials" style="width: 38px; height: 38px; border-radius: 12px; font-size: 15px">&#128196;</span>
+      <div class="grow">
+        <div class="strong small">{{ r.tipo === 'NFS-e' ? 'Nota fiscal (NFS-e)' : 'Recibo Receita Saúde' }}</div>
+        <div class="muted small">{{ r.data | diaMes }} · {{ r.valor | brl }}</div>
+      </div>
+      @if (r.status === 'transmitido') {
+        <span class="badge pos">Emitido</span>
+      } @else {
+        <span class="badge alert">Em emissão</span>
+      }
+    </div>
+  } @empty {
+    <div class="card empty">Seus recibos aparecem aqui depois de cada pagamento.</div>
+  }
+</main>
