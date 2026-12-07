@@ -1,10 +1,10 @@
-<app-band visao="VISÃO DO PACIENTE" [voltar]="true" titulo="Pagamento" />
+<app-band visao="VISÃO DO PACIENTE" voltarPara="/paciente" titulo="Pagamento" />
 
 <main class="content">
   @if (sessao(); as s) {
     <div class="card row">
       <div class="grow">
-        <div class="strong">Sessão com {{ store.site().nome }}</div>
+        <div class="strong">Sessão com {{ store.site().nomeExibicao }}</div>
         <div class="muted small">{{ s.data | dataCurta }} · {{ s.hora }} · {{ s.formato }}</div>
       </div>
       <div class="total">{{ s.valor | brl }}</div>

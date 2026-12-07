@@ -2,15 +2,14 @@
   <div class="band-top">
     <span class="view-tag">VISÃO DA PSICÓLOGA</span>
     <span class="grow"></span>
-    <a class="icon-btn" routerLink="/psicologa/fiscal" aria-label="Notificações">
-      &#128276;
-      @if (store.recibosPendentes().length) {
-        <span class="dot"></span>
-      }
-    </a>
+    <app-bell [alerta]="store.recibosPendentes().length > 0" (clicar)="ir('/psicologa/fiscal')" />
   </div>
   <div class="ola">
-    <img class="avatar" [src]="store.site().foto" alt="" width="52" height="52" />
+    @if (store.perfil().foto) {
+      <img class="avatar" [src]="store.perfil().foto" alt="" width="52" height="52" />
+    } @else {
+      <span class="initials foto-ini">{{ store.perfil().nomeCompleto | iniciais }}</span>
+    }
     <div>
       <div class="sub" style="margin: 0">{{ saudacao }},</div>
       <h1 style="margin: 0">{{ primeiroNome() }}</h1>
@@ -20,7 +19,7 @@
     @if (sessoesHoje().length) {
       Hoje você tem {{ sessoesHoje().length }} {{ sessoesHoje().length === 1 ? 'sessão' : 'sessões' }} · a próxima é às {{ sessoesHoje()[0].hora }}
     } @else {
-      Nenhuma sessão hoje. Bom descanso!
+      Nenhuma sessão hoje.
     }
   </p>
 </header>
@@ -33,26 +32,29 @@
       <span class="small muted"><i class="pt pos"></i>{{ sessoesMes() }} sessões no mês</span>
     </div>
     <div class="card">
-      <span class="muted small strong">Comparecimento</span>
-      <div class="num">96%</div>
-      <span class="small muted"><i class="pt"></i>1 falta no mês</span>
+      <span class="muted small strong">Cancelamentos</span>
+      <div class="num">{{ canceladasMes() }}</div>
+      <span class="small muted"><i class="pt"></i>neste mês</span>
     </div>
   </div>
 
   @if (store.recibosPendentes().length) {
-    <a class="notice alert pend" routerLink="/psicologa/fiscal">
+    <button type="button" class="notice alert" (click)="ir('/psicologa/fiscal')">
       <span class="ico alert">!</span>
       <div class="grow">
         <div class="strong small">{{ store.recibosPendentes().length }} {{ store.recibosPendentes().length === 1 ? 'recibo aguardando' : 'recibos aguardando' }} transmissão</div>
         <div class="muted small">Receita Saúde · resolva em 1 minuto</div>
       </div>
       <span>&#8250;</span>
-    </a>
+    </button>
   }
 
-  <h2 class="section-title">Próximos atendimentos <a routerLink="/psicologa/agenda">Agenda</a></h2>
+  <div class="titulo-linha">
+    <h2 class="section-title">Próximos atendimentos</h2>
+    <button type="button" class="btn outline small-btn" (click)="ir('/psicologa/agenda')">Agenda</button>
+  </div>
   @for (s of proximas(); track s.id; let i = $index) {
-    <a class="card row atend" [routerLink]="['/psicologa/pacientes', s.pacienteId]">
+    <button type="button" class="card-btn" (click)="ir('/psicologa/pacientes', s.pacienteId)">
       <span class="time-box" [class.now]="i === 0">{{ s.hora }}</span>
       <div class="grow">
         <div class="strong small">{{ nome(s.pacienteId) }}</div>
@@ -63,14 +65,14 @@
       } @else if (i === 0) {
         <span class="ponto-notif"></span>
       }
-    </a>
+    </button>
   } @empty {
     <div class="card empty">Nenhum atendimento marcado.</div>
   }
 
-  <a class="notice pos blog" [routerLink]="['/site', store.site().slug]">
+  <button type="button" class="notice pos" (click)="ir('/site', store.site().slug)">
     <span class="ico pos">&#10003;</span>
-    <span class="grow small strong">{{ store.site().publicado ? 'Blog no ar' : 'Blog em rascunho' }} · imgpsi.com.br/{{ store.site().slug }}</span>
+    <span class="grow small strong">{{ store.site().publicado ? 'Blog no ar' : 'Blog em rascunho' }} · imgpsi.com.br/site/{{ store.site().slug }}</span>
     <span>&#8250;</span>
-  </a>
+  </button>
 </main>

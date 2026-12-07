@@ -1,26 +1,27 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Store } from '../../data/store';
+import { IniciaisPipe } from '../../shared/pipes';
 
 @Component({
   selector: 'app-sala',
-  imports: [RouterLink],
+  imports: [RouterLink, IniciaisPipe],
   template: `
     <div class="sala">
       <div class="topo">
         <span class="view-tag">SALA DE VÍDEO · DEMONSTRAÇÃO</span>
-        <span class="tempo">{{ sessao()?.hora ?? '' }} · 50 min</span>
+        <span class="tempo">{{ sessao()?.hora ?? '' }} · {{ store.atendimento().duracao }} min</span>
       </div>
       <div class="video principal">
-        @if (camera()) {
-          <img [src]="store.site().foto" alt="" />
+        @if (camera() && store.perfil().foto) {
+          <img [src]="store.perfil().foto" alt="" />
         } @else {
-          <div class="sem-video">{{ store.site().nome }}</div>
+          <div class="sem-video">{{ store.site().nomeExibicao }}</div>
         }
-        <span class="nome">{{ store.site().nome }}</span>
+        <span class="nome">{{ store.site().nomeExibicao }}</span>
       </div>
       <div class="video eu">
-        <span class="initials" style="width: 54px; height: 54px; font-size: 18px">RA</span>
+        <span class="initials" style="width: 54px; height: 54px; font-size: 18px">{{ store.pacienteLogado()?.nome ?? 'Você' | iniciais }}</span>
         <span class="nome">Você</span>
       </div>
       <p class="aviso">Na versão final, a chamada usa um serviço de vídeo (ex.: Jitsi ou Daily) direto no navegador.</p>

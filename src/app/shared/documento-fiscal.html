@@ -1,0 +1,138 @@
+<div class="barra no-print">
+  <button type="button" class="btn outline small-btn" (click)="voltar()"><app-icon nome="voltar" [tamanho]="16" /> Voltar</button>
+  <span class="grow"></span>
+  <button type="button" class="btn small-btn" (click)="imprimir()"><app-icon nome="documento" [tamanho]="16" /> Imprimir / salvar PDF</button>
+</div>
+
+@if (recibo(); as r) {
+  <div class="papel">
+    <div class="marca-dagua">SIMULAÇÃO · SEM VALOR FISCAL</div>
+
+    @if (r.tipo === 'Receita Saúde') {
+      <header class="cab">
+        <div>
+          <div class="titulo">Recibo de pagamento de serviço de saúde</div>
+          <div class="sub">Emitido pelo aplicativo Receita Saúde · Receita Federal do Brasil</div>
+        </div>
+        <div class="num">
+          <span>Código do recibo</span>
+          <strong>{{ codigo() }}</strong>
+        </div>
+      </header>
+
+      <section>
+        <h4>Profissional de saúde</h4>
+        <div class="grade">
+          <div><span>Nome</span><strong>{{ perfil().nomeCompleto }}</strong></div>
+          <div><span>CPF</span><strong>{{ perfil().cpf }}</strong></div>
+          <div><span>Ocupação</span><strong>Psicóloga</strong></div>
+          <div><span>Registro profissional</span><strong>CRP {{ perfil().crp }}</strong></div>
+        </div>
+      </section>
+
+      <section>
+        <h4>Pagador</h4>
+        <div class="grade">
+          <div><span>Nome</span><strong>{{ pagador().nome }}</strong></div>
+          <div><span>CPF</span><strong>{{ pagador().cpf }}</strong></div>
+        </div>
+        @if (paciente()?.responsavelNome) {
+          <h4 style="margin-top: 14px">Beneficiário do serviço</h4>
+          <div class="grade">
+            <div><span>Nome</span><strong>{{ paciente()?.nome }}</strong></div>
+            <div><span>CPF</span><strong>{{ paciente()?.cpf }}</strong></div>
+          </div>
+        }
+      </section>
+
+      <section>
+        <h4>Serviço e pagamento</h4>
+        <div class="grade">
+          <div class="largo"><span>Descrição</span><strong>Psicologia · sessão de psicoterapia individual ({{ store.atendimento().duracao }} min){{ sessao() ? ' realizada em ' + dataBr(sessao()!.data) : '' }}</strong></div>
+          <div><span>Data do pagamento</span><strong>{{ dataBr(r.data) }}</strong></div>
+          <div><span>Forma de pagamento</span><strong>Pix</strong></div>
+          <div class="largo valor"><span>Valor recebido</span><strong>{{ brl(r.valor) }}</strong></div>
+        </div>
+      </section>
+
+      <footer class="rod">
+        <app-qr-code class="qr" [semente]="r.id" />
+        <p>
+          As informações deste recibo foram enviadas à Receita Federal e alimentam o Carnê-Leão do profissional e a declaração
+          pré-preenchida do pagador. Documento gerado pelo ImgPsi a partir do recibo transmitido em {{ r.data | dataLonga }}.
+        </p>
+      </footer>
+    } @else {
+      <header class="cab">
+        <div>
+          <div class="titulo">DANFSe · Documento Auxiliar da NFS-e</div>
+          <div class="sub">Nota Fiscal de Serviço eletrônica · padrão nacional · Município de {{ store.site().cidade || 'Recife / Pernambuco' }}</div>
+        </div>
+        <div class="num">
+          <span>Número da NFS-e</span>
+          <strong>{{ r.numero }}</strong>
+        </div>
+      </header>
+
+      <section>
+        <div class="grade">
+          <div class="largo"><span>Chave de acesso</span><strong class="mono">{{ chave() }}</strong></div>
+          <div><span>Competência</span><strong>{{ competencia() }}</strong></div>
+          <div><span>Data de emissão</span><strong>{{ dataBr(r.data) }}</strong></div>
+        </div>
+      </section>
+
+      <section>
+        <h4>Prestador do serviço</h4>
+        <div class="grade">
+          <div class="largo"><span>Nome / razão social</span><strong>{{ perfil().nomeCompleto }}</strong></div>
+          <div><span>CNPJ</span><strong>{{ perfil().cnpj || '12.345.678/0001-95' }}</strong></div>
+          <div><span>Inscrição municipal</span><strong>000.123-4</strong></div>
+          <div class="largo"><span>Endereço</span><strong>{{ perfil().endereco }} · CEP {{ perfil().cep }}</strong></div>
+          <div><span>E-mail</span><strong>{{ perfil().email }}</strong></div>
+          <div><span>Telefone</span><strong>{{ perfil().telefone }}</strong></div>
+        </div>
+      </section>
+
+      <section>
+        <h4>Tomador do serviço</h4>
+        <div class="grade">
+          <div><span>Nome</span><strong>{{ pagador().nome }}</strong></div>
+          <div><span>CPF</span><strong>{{ pagador().cpf }}</strong></div>
+          <div><span>E-mail</span><strong>{{ paciente()?.email }}</strong></div>
+          <div><span>Telefone</span><strong>{{ paciente()?.telefone }}</strong></div>
+        </div>
+      </section>
+
+      <section>
+        <h4>Serviço prestado</h4>
+        <div class="grade">
+          <div class="largo"><span>Código de tributação nacional</span><strong>04.16.01 · Psicologia</strong></div>
+          <div class="largo"><span>Descrição</span><strong>Sessão de psicoterapia individual ({{ store.atendimento().duracao }} min){{ sessao() ? ' em ' + dataBr(sessao()!.data) : '' }}{{ paciente()?.responsavelNome ? ' · paciente: ' + paciente()?.nome : '' }}</strong></div>
+        </div>
+      </section>
+
+      <section>
+        <h4>Valores</h4>
+        <div class="valores">
+          <div><span>Valor do serviço</span><strong>{{ brl(r.valor) }}</strong></div>
+          <div><span>Descontos</span><strong>{{ brl(0) }}</strong></div>
+          <div><span>Base de cálculo</span><strong>{{ brl(r.valor) }}</strong></div>
+          <div><span>Alíquota ISSQN (simulada)</span><strong>{{ aliquota * 100 }}%</strong></div>
+          <div><span>Valor do ISSQN</span><strong>{{ brl(r.valor * aliquota) }}</strong></div>
+          <div class="liq"><span>Valor líquido</span><strong>{{ brl(r.valor) }}</strong></div>
+        </div>
+      </section>
+
+      <footer class="rod">
+        <app-qr-code class="qr" [semente]="r.id + 'nfse'" />
+        <p>
+          A autenticidade de uma NFS-e real é consultada pela chave de acesso no portal nacional da NFS-e. Este documento é uma
+          simulação do MVP: a alíquota e a inscrição municipal são ilustrativas.
+        </p>
+      </footer>
+    }
+  </div>
+} @else {
+  <div class="card empty" style="margin: 30px 16px">Documento não encontrado.</div>
+}

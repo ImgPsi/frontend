@@ -1,7 +1,9 @@
 <app-band visao="VISÃO DO PACIENTE" [voltar]="true" [titulo]="sessaoRemarcada() ? 'Remarcar sessão' : 'Agendar sessão'">
   <div class="com">
-    <img class="avatar" [src]="store.site().foto" alt="" width="26" height="26" />
-    <span>com {{ store.site().nome }} · {{ store.site().duracao }} min · {{ store.site().valorSessao | brl }}</span>
+    @if (store.perfil().foto) {
+      <img class="avatar" [src]="store.perfil().foto" alt="" width="26" height="26" />
+    }
+    <span>com {{ store.site().nomeExibicao }} · {{ store.atendimento().duracao }} min · {{ store.atendimento().valorSessao | brl }}</span>
   </div>
 </app-band>
 
@@ -11,8 +13,12 @@
   </div>
 
   <div class="formato">
-    <button type="button" class="chip" [class.on]="formato() === 'Online'" (click)="formato.set('Online')">Online</button>
-    <button type="button" class="chip" [class.on]="formato() === 'Presencial'" (click)="formato.set('Presencial')">Presencial</button>
+    @if (store.atendimento().modalidade === 'ambos') {
+      <button type="button" class="chip" [class.on]="formato() === 'Online'" (click)="formato.set('Online')">Online</button>
+      <button type="button" class="chip" [class.on]="formato() === 'Presencial'" (click)="formato.set('Presencial')">Presencial</button>
+    } @else {
+      <span class="badge">Atendimento {{ store.atendimento().modalidade === 'online' ? 'só online' : 'só presencial' }}</span>
+    }
   </div>
 
   <h2 class="section-title">
@@ -26,7 +32,7 @@
         <span class="bolinha"></span>
         <span class="caixa">
           <strong>{{ h }}</strong>
-          <span class="muted small">até {{ fim(h) }} · {{ formato() === 'Online' ? 'Online' : 'Presencial · ' + store.site().cidade }}</span>
+          <span class="muted small">até {{ fim(h) }} · {{ formato() === 'Online' ? 'Online' : 'Presencial · ' + (store.site().cidade || 'consultório') }}</span>
           @if (hora() === h) {
             <span class="ok">&#10003;</span>
           }

@@ -1,0 +1,70 @@
+<app-band titulo="Prontuário" subtitulo="Registro da sessão" voltarPara="/psicologa/agenda" />
+
+<main class="content">
+  @if (sessao(); as s) {
+    @if (paciente(); as p) {
+      <div class="card row">
+        <span class="initials" style="width: 46px; height: 46px; font-size: 16px">{{ p.nome | iniciais }}</span>
+        <div class="grow">
+          <div class="strong">{{ p.nome }}</div>
+          <div class="muted small">{{ s.data | dataLonga }} · {{ s.hora }} · {{ s.formato }}</div>
+        </div>
+      </div>
+
+      <div class="notice info small" style="margin-top: 12px">
+        <app-icon nome="cadeado" [tamanho]="18" />
+        <span class="strong">Criptografado · LGPD e Res. CFP nº 5/2025</span>
+      </div>
+
+      <h2 class="section-title">Evolução desta sessão</h2>
+      @if (registro(); as r) {
+        <div class="card">
+          @if (r.temas.length) {
+            <div class="muted small strong">{{ r.temas.join(' · ') }}</div>
+          }
+          <p class="small" style="margin: 8px 0 0; line-height: 1.55">{{ r.texto }}</p>
+          <p class="hint">Registrado em {{ quando(r.data) }}.</p>
+        </div>
+      } @else if (liberado()) {
+        <div class="card">
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            @for (t of temas; track t) {
+              <button type="button" class="chip" [class.on]="selecionados().includes(t)" (click)="alternar(t)">{{ t }}</button>
+            }
+          </div>
+          <textarea
+            class="input"
+            style="margin-top: 12px"
+            rows="5"
+            placeholder="Registre a evolução da sessão…"
+            [value]="texto()"
+            (input)="texto.set($any($event.target).value)"
+          ></textarea>
+          <button type="button" class="btn block" style="margin-top: 12px" [disabled]="!texto().trim()" (click)="salvar()">Salvar evolução</button>
+        </div>
+      } @else if (s.status === 'cancelada') {
+        <div class="card empty">Sessão cancelada: não há evolução a registrar.</div>
+      } @else {
+        <div class="notice alert small">
+          <span class="ico alert">!</span>
+          <span>O registro fica disponível a partir do início da sessão ({{ s.hora }}).</span>
+        </div>
+      }
+
+      <div class="titulo-linha" style="display: flex; align-items: center; justify-content: space-between">
+        <h2 class="section-title">Registros anteriores</h2>
+        <button type="button" class="btn outline small-btn" (click)="verTodos()">Ver todos</button>
+      </div>
+      @for (n of anteriores().slice(0, 3); track n.id) {
+        <div class="card">
+          <div class="muted small strong">{{ quando(n.data) }}{{ n.temas.length ? ' · ' + n.temas.join(' · ') : '' }}</div>
+          <p class="small" style="margin: 8px 0 0; line-height: 1.55">{{ n.texto }}</p>
+        </div>
+      } @empty {
+        <div class="card empty">Nenhum registro anterior.</div>
+      }
+    }
+  } @else {
+    <div class="card empty">Sessão não encontrada.</div>
+  }
+</main>

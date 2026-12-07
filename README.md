@@ -49,21 +49,40 @@ Todas as telas já existem e o fluxo funciona de ponta a ponta com **dados simul
 
 | Rota | Tela |
 |---|---|
-| `/` | Início da demonstração: escolher visão da psicóloga, do paciente ou o blog |
-| `/site/isabela-maria` | **Blog público** (modelos Sereno e Aurora), com posts em `/site/isabela-maria/post/:id` |
-| `/psicologa` | Painel: sessões do dia, faturamento, pendências fiscais, próximos atendimentos |
-| `/psicologa/agenda` | Agenda dos próximos 14 dias; marcar sessão como realizada |
-| `/psicologa/pacientes` | Lista e busca de pacientes; cadastrar novo |
-| `/psicologa/pacientes/:id` | Prontuário: registrar evolução com temas; histórico |
-| `/psicologa/fiscal` | Regime PF (Receita Saúde) ou PJ (NFS-e); recibos pendentes e emitidos; Carnê-Leão do mês |
-| `/psicologa/meu-site` | **Editor do blog** com prévia ao vivo: modelo, cor, fonte, foto, textos, posts e valores |
-| `/paciente` | Início do paciente: próxima sessão, pagamento pendente, valores, recibos |
+| `/` | Início da demonstração: entrar como psicóloga, como paciente ou ver o blog |
+| `/entrar` · `/cadastro` | Login e cadastro da psicóloga (CRP obrigatório) |
+| `/site/isabela-maria` | **Blog público** (modelos Sereno e Aurora) e posts em `/site/isabela-maria/post/:id` |
+| `/site/:slug/acesso` | Entrada do paciente: aparece ao clicar em "Agendar" no blog (entrar ou criar cadastro) |
+| `/convite/:codigo` | Link que a psicóloga envia ao paciente cadastrado por ela, para ele criar a senha |
+| `/psicologa` | Painel: sessões do dia, faturamento, cancelamentos, pendências fiscais, próximos atendimentos |
+| `/psicologa/agenda` | Agenda: prontuário da sessão, marcar como realizada (só depois do início) e cancelar com motivo obrigatório |
+| `/psicologa/sessoes/:id` | Registro da evolução de uma sessão |
+| `/psicologa/pacientes` · `/novo` · `/:id` | Lista, cadastro com dados básicos + link de convite, e ficha com os registros (somente leitura) |
+| `/psicologa/fiscal` · `/fiscal/:id` | Regime (editável), recibos pendentes e emitidos, documento simulado |
+| `/psicologa/meu-site` | **Editor do blog**: modelo, cor (vale também para o app), fonte, textos e posts com imagens |
+| `/psicologa/config` | Configurações: foto, dados pessoais e profissionais, formato, valores, dias e horários, senha, sair |
+| `/paciente` | Início do paciente: próxima sessão, cancelamentos, pagamento pendente, valores, recibos |
 | `/paciente/agendar` | Calendário do mês + horários livres; também remarca (`?remarcar=ID`) |
 | `/paciente/pagar/:id` | Pagamento por Pix (QR ilustrativo) ou cartão (formulário de demonstração) |
-| `/paciente/recibos` | Recibos e notas fiscais |
+| `/paciente/recibos` · `/:id` | Recibos e o documento simulado (Receita Saúde ou NFS-e) para imprimir/salvar em PDF |
 | `/paciente/sala/:id` | Sala de vídeo simulada |
 
-**Fluxo para apresentar:** em "Meu site", mude cor, fonte e textos → abra o blog → "Agendar sessão" → escolha dia e horário → pague com Pix → veja o recibo do paciente → na visão da psicóloga, o recibo aparece em "Fiscal" para transmitir. O botão **"Restaurar dados de demonstração"** na tela inicial volta tudo ao estado original.
+**Acessos de demonstração** (não use senhas reais):
+
+| Quem | E-mail | Senha |
+|---|---|---|
+| Psicóloga | `isabela@exemplo.com` | `demo123` |
+| Paciente (Rafael) | `rafael@exemplo.com` | `demo123` |
+| Convite pendente (Carlos) | abrir `/convite/convite-carlos` | cria a senha |
+
+**Fluxo para apresentar:** entre como psicóloga → em "Site", mude a cor (o app muda junto), a fonte e publique um post com imagem → abra o blog → "Agendar sessão" → crie um cadastro de paciente → escolha dia e horário → pague com Pix → veja o recibo do paciente → na visão da psicóloga, o recibo aparece em "Fiscal" para transmitir. O botão **"Restaurar dados de demonstração"** (tela inicial ou Configurações) volta tudo ao estado original.
+
+### Instalar como app no celular
+
+O site tem manifesto e ícones de app (`public/manifest.webmanifest`), então abre em tela cheia, sem a barra do navegador:
+
+- **iPhone (Safari):** Compartilhar → "Adicionar à Tela de Início".
+- **Android (Chrome):** menu ⋮ → "Instalar app" (ou "Adicionar à tela inicial"). Em alguns aparelhos o próprio Chrome mostra o convite para instalar.
 
 > A foto da Isabela fica em `public/isabela.jpg` e é publicada junto com o site. Troque por outra imagem se ela não tiver autorizado o uso público.
 
@@ -140,8 +159,9 @@ src/
     shared/             # faixa do topo, menu, calendário, QR, blog (view + tema), pipes
     pages/
       home/             # escolha da visão
+      auth/             # login/cadastro da psicóloga, acesso do paciente, convite
       blog/             # blog público e post
-      psi/              # painel, agenda, pacientes, prontuário, fiscal, meu site
+      psi/              # painel, agenda, sessão, pacientes, fiscal, meu site, configurações
       pac/              # início, agendar, pagar, recibos, sala
 ```
 

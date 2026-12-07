@@ -1,0 +1,78 @@
+<app-band titulo="Agenda" subtitulo="Hoje e os próximos 14 dias" voltarPara="/psicologa" />
+
+<main class="content">
+  @for (dia of dias(); track dia.iso) {
+    <div class="day-head">
+      <strong>{{ dia.iso | dataLonga }}</strong>
+      <span class="muted small strong">{{ dia.ativas }} {{ dia.ativas === 1 ? 'sessão' : 'sessões' }}</span>
+    </div>
+    @for (s of dia.sessoes; track s.id) {
+      <div class="card" [style.opacity]="s.status === 'cancelada' ? 0.7 : 1">
+        <div class="row">
+          <span class="time-box">{{ s.hora }}</span>
+          <div class="grow">
+            <div class="strong small">{{ nome(s.pacienteId) }}</div>
+            <div class="muted small">{{ s.formato }} · {{ s.pago ? 'pago' : 'pagamento pendente' }}</div>
+          </div>
+          @switch (s.status) {
+            @case ('realizada') {
+              <span class="badge pos">Realizada</span>
+            }
+            @case ('cancelada') {
+              <span class="badge alert">Cancelada</span>
+            }
+            @default {
+              @if (!s.pago) {
+                <span class="badge alert">A pagar</span>
+              }
+            }
+          }
+        </div>
+
+        @if (s.status === 'cancelada') {
+          <p class="muted small" style="margin: 10px 0 0">Motivo: {{ s.motivoCancelamento }}</p>
+        } @else {
+          <div class="actions">
+            <button type="button" class="btn outline small-btn" (click)="prontuario(s)">Prontuário</button>
+            @if (s.status === 'agendada') {
+              <button type="button" class="btn outline small-btn" [disabled]="!jaComecou(s)" (click)="realizada(s)">Marcar como realizada</button>
+              <button type="button" class="btn danger small-btn" (click)="abrirCancelamento(s)">Cancelar</button>
+            }
+          </div>
+          @if (s.status === 'agendada' && !jaComecou(s)) {
+            <p class="hint">Dá para marcar como realizada a partir do início da sessão.</p>
+          }
+        }
+      </div>
+    }
+  } @empty {
+    <div class="card empty">Nenhuma sessão nos próximos 14 dias.</div>
+  }
+  <div class="notice info small" style="margin-top: 16px">
+    <span class="ico primary">i</span>
+    <span>Os pacientes marcam sozinhos nos horários livres definidos em Configurações; os lembretes saem por WhatsApp/e-mail 24h antes.</span>
+  </div>
+</main>
+
+@if (cancelando(); as s) {
+  <div class="overlay" (click)="cancelando.set(null)">
+    <div class="sheet" (click)="$event.stopPropagation()">
+      <h3>Cancelar sessão</h3>
+      <p class="muted small">{{ nome(s.pacienteId) }} · {{ s.data | dataLonga }} às {{ s.hora }}</p>
+      <label class="field"><span>Motivo do cancelamento <i class="req">*</i></span>
+        <textarea class="input" rows="3" placeholder="Ex.: imprevisto de saúde; vamos remarcar na próxima semana." [value]="motivo()" (input)="motivo.set($any($event.target).value)"></textarea>
+      </label>
+      <p class="hint">O motivo é obrigatório e aparece para o paciente.</p>
+      @if (s.pago) {
+        <div class="notice alert small" style="margin-top: 10px">
+          <span class="ico alert">!</span>
+          <span>Esta sessão já foi paga. O reembolso ou crédito é combinado com o paciente.</span>
+        </div>
+      }
+      <div class="actions" style="margin-top: 16px">
+        <button type="button" class="btn danger-solid" [disabled]="motivo().trim().length < 5" (click)="confirmarCancelamento()">Confirmar cancelamento</button>
+        <button type="button" class="btn ghost" (click)="cancelando.set(null)">Voltar</button>
+      </div>
+    </div>
+  </div>
+}

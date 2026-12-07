@@ -1,4 +1,5 @@
-.regimes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.regime-atual { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--bg); display: flex; flex-direction: column; gap: 2px; }
+.regimes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
 .regimes button {
   text-align: left; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 12px 14px; color: var(--ink-soft);
 }

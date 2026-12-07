@@ -1,23 +1,28 @@
-<app-band titulo="Documento fiscal" subtitulo="Emitido conforme o seu regime" />
+<app-band titulo="Documento fiscal" subtitulo="Emitido conforme o seu regime" voltarPara="/psicologa" />
 
 <main class="content">
   <div class="card">
-    <span class="eyebrow">Seu regime</span>
-    <div class="regimes">
-      <button type="button" [class.on]="store.regime() === 'PF'" (click)="regime('PF')">
-        <strong>Pessoa física</strong>
-        <span>CPF · Receita Saúde</span>
-      </button>
-      <button type="button" [class.on]="store.regime() === 'PJ'" (click)="regime('PJ')">
-        <strong>Pessoa jurídica</strong>
-        <span>CNPJ · NFS-e</span>
+    <div class="row between">
+      <span class="eyebrow">Seu regime</span>
+      <button type="button" class="btn outline small-btn" (click)="abrirEdicao()">
+        <app-icon nome="lapis" [tamanho]="15" /> Editar
       </button>
     </div>
-    <p class="muted small" style="margin: 12px 0 0">
+    <div class="regime-atual">
+      <strong>{{ store.regime() === 'PF' ? 'Pessoa física (autônoma)' : 'Pessoa jurídica' }}</strong>
+      <span class="muted small">
+        @if (store.regime() === 'PF') {
+          CPF {{ store.perfil().cpf }} · recibos pelo Receita Saúde
+        } @else {
+          CNPJ {{ store.perfil().cnpj }} · NFS-e pela prefeitura
+        }
+      </span>
+    </div>
+    <p class="muted small" style="margin: 10px 0 0">
       @if (store.regime() === 'PF') {
         Depois de cada pagamento, o recibo do Receita Saúde fica pré-preenchido. Você só confirma no app oficial, com o seu gov.br.
       } @else {
-        Depois de cada pagamento, a NFS-e é emitida automaticamente pela API fiscal da sua prefeitura.
+        Depois de cada pagamento, a NFS-e é emitida automaticamente pela API fiscal.
       }
     </p>
   </div>
@@ -32,9 +37,9 @@
           <div class="muted small">Sessão de {{ r.data | dataCurta }} · {{ r.valor | brl }}</div>
         </div>
       </div>
-      <div class="row" style="margin-top: 12px">
+      <div class="actions">
         <button type="button" class="btn soft small-btn" (click)="abrirReceita()">Abrir Receita Saúde</button>
-        <button type="button" class="link-btn" (click)="transmitir(r.id)">Já transmiti</button>
+        <button type="button" class="btn outline small-btn" (click)="transmitir(r.id)">Já transmiti</button>
       </div>
     </div>
   } @empty {
@@ -55,17 +60,44 @@
   </div>
 
   <h2 class="section-title">Emitidos</h2>
-  <div class="card">
-    @for (r of emitidos(); track r.id) {
-      <div class="list-row">
-        <span class="grow">
-          <span class="strong small" style="display: block">{{ r.tipo }} · {{ nome(r.pacienteId) }}</span>
-          <span class="muted small">{{ r.data | dataCurta }}</span>
-        </span>
-        <strong class="small">{{ r.valor | brl }}</strong>
-      </div>
-    } @empty {
-      <div class="empty">Nenhum documento emitido ainda.</div>
-    }
-  </div>
+  @for (r of emitidos(); track r.id) {
+    <button type="button" class="card-btn" (click)="ver(r.id)">
+      <app-icon nome="documento" [tamanho]="20" />
+      <span class="grow">
+        <span class="strong small" style="display: block">{{ r.tipo }} · {{ nome(r.pacienteId) }}</span>
+        <span class="muted small">{{ r.data | dataCurta }} · {{ r.valor | brl }}</span>
+      </span>
+      <span class="btn soft small-btn">Ver documento</span>
+    </button>
+  } @empty {
+    <div class="card empty">Nenhum documento emitido ainda.</div>
+  }
 </main>
+
+@if (editando()) {
+  <div class="overlay" (click)="editando.set(false)">
+    <div class="sheet" (click)="$event.stopPropagation()">
+      <h3>Editar regime fiscal</h3>
+      <p class="muted small">Vale para os próximos pagamentos. Documentos já emitidos não mudam.</p>
+      <div class="regimes">
+        <button type="button" [class.on]="regimeNovo() === 'PF'" (click)="regimeNovo.set('PF')">
+          <strong>Pessoa física</strong>
+          <span>CPF · Receita Saúde</span>
+        </button>
+        <button type="button" [class.on]="regimeNovo() === 'PJ'" (click)="regimeNovo.set('PJ')">
+          <strong>Pessoa jurídica</strong>
+          <span>CNPJ · NFS-e</span>
+        </button>
+      </div>
+      @if (regimeNovo() === 'PJ') {
+        <label class="field"><span>CNPJ <i class="req">*</i></span>
+          <input class="input" inputmode="numeric" placeholder="00.000.000/0001-00" [value]="cnpj()" (input)="cnpj.set($any($event.target).value)" />
+        </label>
+      }
+      <div class="actions" style="margin-top: 16px">
+        <button type="button" class="btn" [disabled]="!cnpjOk()" (click)="salvarRegime()">Salvar</button>
+        <button type="button" class="btn ghost" (click)="editando.set(false)">Cancelar</button>
+      </div>
+    </div>
+  </div>
+}

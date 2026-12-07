@@ -53,6 +53,7 @@ a.post:hover strong { color: var(--c); }
   flex: 0 0 64px; height: 64px; border-radius: 14px;
   background: radial-gradient(circle at 85% 10%, var(--c-mid) 0 42%, transparent 43%), var(--c);
 }
+.thumb-img { flex: 0 0 64px; width: 64px; height: 64px; border-radius: 14px; object-fit: cover; }
 .thumb.alt { background: radial-gradient(circle at 15% 90%, #EC4899 0 40%, transparent 41%), var(--c-mid); }
 .post-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .post-txt strong { font-size: 15px; }
@@ -75,7 +76,7 @@ a.post:hover strong { color: var(--c); }
 }
 
 /* prévia em miniatura dentro de "Meu site" */
-.preview { min-height: auto; }
-.preview .barra-cta { position: sticky; }
+.preview { min-height: auto; padding-bottom: 24px; }
 .preview .menu { display: none; }
 .preview .capa-sereno { grid-template-columns: 1fr 0.85fr; }
+.capa-sereno.sem-foto { grid-template-columns: 1fr; }

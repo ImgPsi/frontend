@@ -1,11 +1,11 @@
 .ola { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .ola .avatar { width: 52px; height: 52px; border: 2px solid #fff; }
+.foto-ini { width: 52px; height: 52px; font-size: 18px; border: 2px solid #fff; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .stats .card + .card { margin-top: 0; }
 .num { font-family: var(--font-head); font-weight: 700; font-size: 22px; margin: 6px 0; }
 .pt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--hilite); margin-right: 6px; }
 .pt.pos { background: var(--pos); }
-.pend, .blog, .atend { color: var(--ink); text-decoration: none; margin-top: 14px; }
-.pend:hover, .blog:hover, .atend:hover { text-decoration: none; }
-.atend { margin-top: 10px; }
+.titulo-linha { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.titulo-linha .section-title { margin-bottom: 4px; }
 .ponto-notif { width: 10px; height: 10px; border-radius: 50%; background: var(--notif); }

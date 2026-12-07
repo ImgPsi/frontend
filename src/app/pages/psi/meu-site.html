@@ -1,27 +1,26 @@
-<app-band titulo="Meu site" subtitulo="Cores, fontes, imagem e textos do seu blog" />
+<app-band titulo="Meu site" subtitulo="Como você se apresenta no seu blog" voltarPara="/psicologa" />
 
 <main class="content">
   <div class="card">
     <div class="previa" aria-hidden="true">
       <div class="previa-escala">
-        <app-blog-view [site]="store.site()" [preview]="true" />
+        <app-blog-view [psi]="store.psi()" [preview]="true" />
       </div>
     </div>
     <div class="row" style="margin-top: 12px">
-      <button type="button" class="badge" [class.pos]="store.site().publicado" [class.alert]="!store.site().publicado" (click)="alternarPublicado()" style="border: 0">
+      <button type="button" class="badge" [class.pos]="store.site().publicado" [class.alert]="!store.site().publicado" (click)="alternarPublicado()" style="border: 0; cursor: pointer">
         {{ store.site().publicado ? 'Publicado' : 'Rascunho' }}
       </button>
-      <span class="muted small grow">imgpsi.com.br/{{ store.site().slug }}</span>
-      <a class="btn soft small-btn" [routerLink]="['/site', store.site().slug]">Ver blog</a>
+      <span class="muted small grow">imgpsi.com.br/site/{{ store.site().slug }}</span>
+      <button type="button" class="btn soft small-btn" (click)="verBlog()"><app-icon nome="olho" [tamanho]="16" /> Ver blog</button>
     </div>
-    <p class="muted small" style="margin: 8px 0 0">As mudanças aparecem na hora, na prévia e no blog.</p>
+    <p class="muted small" style="margin: 8px 0 0">A cor escolhida vale para o blog e também para as telas do app.</p>
   </div>
 
   <div class="abas">
     <button type="button" [class.on]="aba() === 'aparencia'" (click)="aba.set('aparencia')">Aparência</button>
     <button type="button" [class.on]="aba() === 'textos'" (click)="aba.set('textos')">Textos</button>
     <button type="button" [class.on]="aba() === 'posts'" (click)="aba.set('posts')">Posts</button>
-    <button type="button" [class.on]="aba() === 'valores'" (click)="aba.set('valores')">Valores</button>
   </div>
 
   @switch (aba()) {
@@ -65,32 +64,21 @@
         }
       </div>
 
-      <h2 class="section-title">Foto</h2>
-      <div class="card row">
-        <img class="avatar" [src]="store.site().foto" alt="" width="64" height="64" style="width: 64px; height: 64px" />
-        <div class="grow">
-          <label class="btn soft small-btn">
-            Trocar foto
-            <input type="file" accept="image/*" hidden (change)="trocarFoto($event)" />
-          </label>
-          <button type="button" class="link-btn" (click)="fotoPadrao()">Usar a padrão</button>
-        </div>
+      <div class="notice info small" style="margin-top: 18px">
+        <span class="ico primary">i</span>
+        <span class="grow">Foto, CRP, valores, horários e formato de atendimento ficam em Configurações.</span>
+        <button type="button" class="btn outline small-btn" (click)="irConfig()">Abrir</button>
       </div>
     }
 
     @case ('textos') {
       <div class="card">
-        <label class="field"><span>Seu nome</span>
-          <input class="input" [value]="store.site().nome" (input)="texto('nome', $any($event.target).value)" />
+        <label class="field"><span>Como quero me apresentar</span>
+          <input class="input" placeholder="Ex.: Isabela Maria" [value]="store.site().nomeExibicao" (input)="texto('nomeExibicao', $any($event.target).value)" />
         </label>
-        <div class="row">
-          <label class="field grow"><span>CRP</span>
-            <input class="input" [value]="store.site().crp" (input)="texto('crp', $any($event.target).value)" />
-          </label>
-          <label class="field grow"><span>Cidade / bairro</span>
-            <input class="input" [value]="store.site().cidade" (input)="texto('cidade', $any($event.target).value)" />
-          </label>
-        </div>
+        <label class="field"><span>Cidade / Estado</span>
+          <input class="input" placeholder="Recife / Pernambuco" [value]="store.site().cidade" (input)="texto('cidade', $any($event.target).value)" />
+        </label>
         <label class="field"><span>Frase da capa</span>
           <input class="input" [value]="store.site().fraseLinha1" (input)="texto('fraseLinha1', $any($event.target).value)" />
         </label>
@@ -109,51 +97,85 @@
         <label class="field"><span>Especialidades (separadas por vírgula)</span>
           <input class="input" [value]="store.site().especialidades.join(', ')" (change)="especialidades($any($event.target).value)" />
         </label>
+        <p class="hint">As alterações são salvas na hora e já aparecem no blog.</p>
       </div>
     }
 
     @case ('posts') {
-      <button type="button" class="btn block" (click)="novoPost()">+ Novo post</button>
-      @for (p of store.site().posts; track p.id) {
-        <div class="card" style="margin-top: 10px">
-          <button type="button" class="post-head" (click)="postAberto.set(postAberto() === p.id ? null : p.id)">
-            <span class="grow strong small">{{ p.titulo }}</span>
-            <span class="muted">{{ postAberto() === p.id ? '–' : '+' }}</span>
-          </button>
-          @if (postAberto() === p.id) {
-            <label class="field"><span>Título</span>
-              <input class="input" [value]="p.titulo" (input)="editarPost(p.id, 'titulo', $any($event.target).value)" />
-            </label>
-            <label class="field"><span>Resumo</span>
-              <input class="input" [value]="p.resumo" (input)="editarPost(p.id, 'resumo', $any($event.target).value)" />
-            </label>
-            <label class="field"><span>Texto</span>
-              <textarea class="input" rows="7" [value]="p.texto" (input)="editarPost(p.id, 'texto', $any($event.target).value)"></textarea>
-            </label>
-            <div class="row" style="margin-top: 10px">
-              <a class="link-btn" [routerLink]="['/site', store.site().slug, 'post', p.id]">Ver post</a>
-              <span class="grow"></span>
-              <button type="button" class="link-btn" style="color: var(--notif)" (click)="removerPost(p.id)">Excluir</button>
+      <button type="button" class="btn block novo-post" (click)="novoPost()">+ Escrever novo post</button>
+
+      <h2 class="section-title">Publicados no seu blog <span class="muted small">{{ store.site().posts.length }}</span></h2>
+      @for (p of store.site().posts; track p.id; let odd = $odd) {
+        <div class="card post-card">
+          <div class="row" style="align-items: flex-start">
+            @if (p.imagens.length) {
+              <img class="thumb-img" [src]="p.imagens[0]" alt="" />
+            } @else {
+              <span class="thumb" [class.alt]="odd"></span>
+            }
+            <div class="grow">
+              <span class="badge pos">Publicado em {{ p.data | diaMes }}</span>
+              <div class="strong" style="margin-top: 6px">{{ p.titulo }}</div>
+              <div class="muted small">{{ p.resumo }}</div>
+              <div class="hint">{{ p.minutos }} min de leitura{{ p.imagens.length ? ' · ' + p.imagens.length + (p.imagens.length === 1 ? ' imagem' : ' imagens') : '' }}</div>
             </div>
-          }
+          </div>
+          <div class="actions">
+            <button type="button" class="btn outline small-btn" (click)="editarPost(p)"><app-icon nome="lapis" [tamanho]="15" /> Editar post</button>
+            <button type="button" class="btn ghost small-btn" (click)="verPost(p)"><app-icon nome="olho" [tamanho]="15" /> Ver no blog</button>
+          </div>
         </div>
       } @empty {
-        <div class="card empty" style="margin-top: 10px">Nenhum post ainda.</div>
+        <div class="card empty">Você ainda não publicou nenhum post.</div>
       }
-    }
-
-    @case ('valores') {
-      <div class="card">
-        <label class="field"><span>Valor da sessão (R$)</span>
-          <input class="input" inputmode="decimal" [value]="'' + store.site().valorSessao" (input)="numero('valorSessao', $any($event.target).value)" />
-        </label>
-        <label class="field"><span>Pacote mensal com 4 sessões (R$)</span>
-          <input class="input" inputmode="decimal" [value]="'' + store.site().valorPacote" (input)="numero('valorPacote', $any($event.target).value)" />
-        </label>
-        <label class="field"><span>Duração da sessão (minutos)</span>
-          <input class="input" inputmode="numeric" [value]="'' + store.site().duracao" (input)="numero('duracao', $any($event.target).value)" />
-        </label>
-      </div>
     }
   }
 </main>
+
+@if (rascunho(); as r) {
+  <div class="overlay" (click)="rascunho.set(null)">
+    <div class="sheet" (click)="$event.stopPropagation()">
+      <h3>{{ r.id ? 'Editar post' : 'Novo post' }}</h3>
+      <label class="field"><span>Título <i class="req">*</i></span>
+        <input class="input" [value]="r.titulo" (input)="campoPost('titulo', $any($event.target).value)" />
+      </label>
+      <label class="field"><span>Resumo (aparece na lista do blog)</span>
+        <input class="input" [value]="r.resumo" (input)="campoPost('resumo', $any($event.target).value)" />
+      </label>
+      <label class="field"><span>Texto <i class="req">*</i></span>
+        <textarea class="input" rows="8" [value]="r.texto" (input)="campoPost('texto', $any($event.target).value)"></textarea>
+      </label>
+
+      <div class="field">
+        <span class="small strong">Imagens (até 6; a primeira vira a capa)</span>
+        <div class="imgs">
+          @for (img of r.imagens; track $index; let i = $index) {
+            <div class="img-item">
+              <img [src]="img" alt="" />
+              @if (i === 0) {
+                <span class="capa-tag">Capa</span>
+              }
+              <button type="button" class="rem" (click)="removerImagem(i)" aria-label="Remover imagem"><app-icon nome="lixeira" [tamanho]="14" /></button>
+            </div>
+          }
+          @if (r.imagens.length < 6) {
+            <label class="img-add">
+              <app-icon nome="imagem" [tamanho]="22" />
+              <span>{{ carregandoImg() ? 'Carregando…' : 'Adicionar' }}</span>
+              <input type="file" accept="image/*" multiple hidden (change)="adicionarImagens($event)" />
+            </label>
+          }
+        </div>
+      </div>
+
+      <div class="actions" style="margin-top: 18px">
+        <button type="button" class="btn" [disabled]="!rascunhoOk()" (click)="publicarPost()">{{ r.id ? 'Salvar alterações' : 'Publicar' }}</button>
+        <button type="button" class="btn ghost" (click)="rascunho.set(null)">Cancelar</button>
+        @if (r.id) {
+          <span class="grow"></span>
+          <button type="button" class="btn danger small-btn" (click)="excluirPost()"><app-icon nome="lixeira" [tamanho]="15" /> Excluir</button>
+        }
+      </div>
+    </div>
+  </div>
+}

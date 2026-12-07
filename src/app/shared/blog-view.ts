@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SiteConfig } from '../data/models';
+import { Psicologa } from '../data/models';
 import { BrlPipe, DiaMesPipe } from './pipes';
 import { temaBlog } from './blog-theme';
 
@@ -15,12 +15,25 @@ import { temaBlog } from './blog-theme';
   styleUrl: './blog-view.css',
 })
 export class BlogView {
-  readonly site = input.required<SiteConfig>();
-  /** Na prévia os links ficam desativados. */
+  readonly psi = input.required<Psicologa>();
+  /** Na prévia os links ficam desativados e a barra fixa some. */
   readonly preview = input<boolean>(false);
 
+  protected readonly site = computed(() => this.psi().site);
+  protected readonly perfil = computed(() => this.psi().perfil);
+  protected readonly atend = computed(() => this.psi().atendimento);
   protected readonly tema = computed(() => temaBlog(this.site()));
-  protected readonly primeiroNome = computed(() => this.site().nome.split(' ')[0]);
+  protected readonly formatoTexto = computed(() => {
+    const cidade = this.site().cidade;
+    switch (this.atend().modalidade) {
+      case 'online':
+        return 'Atendimento online';
+      case 'presencial':
+        return cidade ? `Atendimento presencial · ${cidade}` : 'Atendimento presencial';
+      default:
+        return cidade ? `${cidade} · online e presencial` : 'Online e presencial';
+    }
+  });
 
   /** Rola até a seção sem usar "#âncora" (que, com <base href>, voltaria para a home). */
   protected irPara(id: string, ev: Event): void {
