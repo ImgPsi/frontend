@@ -11,7 +11,7 @@ import { cpfValido, emailValido, formatarCpf, idade, telefoneValido } from '../.
     <div class="auth-page">
       @if (psi(); as p) {
         <div class="auth-top">
-          <button type="button" class="link-btn" (click)="router.navigate(['/site', p.site.slug])">&#8249; Voltar ao blog</button>
+          <button type="button" class="btn-voltar" (click)="router.navigate(['/site', p.site.slug])">&#8249; Voltar ao blog</button>
         </div>
         <div class="card auth-card">
           <div class="row">

@@ -254,6 +254,14 @@ button.notice { width: 100%; border: 0; font: inherit; color: var(--ink); text-a
 .hint { color: var(--ink-soft); font-size: 12px; margin-top: 6px; }
 .req { color: var(--notif); }
 
+/* ---------- botão "voltar" com cara de botão (não um link de texto) ---------- */
+.btn-voltar {
+  display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--line); background: #fff;
+  color: var(--ink); font-weight: 600; font-size: 13.5px; padding: 9px 16px; border-radius: 999px;
+  transition: background .15s ease, border-color .15s ease;
+}
+.btn-voltar:hover { background: var(--hilite-t); border-color: var(--hilite); }
+
 /* ---------- impressão (documentos fiscais) ---------- */
 @media print {
   body { background: #fff !important; }
@@ -277,3 +285,56 @@ button.notice { width: 100%; border: 0; font: inherit; color: var(--ink); text-a
 .tabs button.on { background: #fff; color: var(--primary-hover); box-shadow: 0 2px 8px rgba(33,24,43,.08); }
 .check-line { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 13px; color: var(--ink); }
 .check-line input { margin-top: 2px; accent-color: var(--primary); }
+
+/* =========================================================
+   Versão web (>= 860px): a mesma interface Angular deixa de
+   ficar emoldurada como celular — o menu de navegação (que no
+   celular é uma pílula flutuante no rodapé) sobe para uma barra
+   fixa no topo, e o conteúdo ganha uma coluna de leitura mais
+   confortável. Abaixo de 860px nada muda: é a versão mobile.
+   Toda tela nova precisa continuar funcionando nos dois casos
+   (ver CLAUDE.md, "Web e mobile: não são fases separadas").
+   ========================================================= */
+@media (min-width: 860px) {
+  .app-shell {
+    max-width: 980px;
+    box-shadow: none;
+    padding-bottom: 0;
+  }
+
+  .content { max-width: 760px; margin-left: auto; margin-right: auto; }
+
+  /* pílula flutuante do rodapé vira barra de navegação fixa no topo */
+  .pill-nav {
+    position: sticky; top: 0; left: 0; transform: none;
+    width: 100%; max-width: none; margin: 0;
+    background: #fff; border-radius: 0; box-shadow: 0 1px 0 var(--line);
+    padding: 0 28px; z-index: 40;
+  }
+  .pill-nav a { flex: 0 0 auto; padding: 16px 18px; border-radius: 0; color: var(--ink-soft); }
+  .pill-nav a.active { background: none; color: var(--primary); box-shadow: inset 0 -2px 0 0 var(--primary); }
+
+  .demo-ribbon { text-align: left; padding: 10px 28px; }
+
+  /* login / cadastro: painel de apresentação ao lado do formulário, em vez de uma coluna estreita centralizada */
+  .auth-page { flex-direction: row; align-items: stretch; justify-content: center; padding: 0; }
+  .auth-visual {
+    flex: 1 1 46%; display: flex; flex-direction: column; justify-content: center; gap: 18px;
+    background: var(--primary); color: #fff; padding: 60px 56px; position: relative; overflow: hidden;
+  }
+  .auth-visual::before { content: ''; position: absolute; width: 280px; height: 280px; border-radius: 50%; right: -90px; top: -90px; background: color-mix(in srgb, var(--hilite) 38%, transparent); }
+  .auth-visual::after { content: ''; position: absolute; width: 150px; height: 150px; border-radius: 50%; left: -50px; bottom: -50px; background: color-mix(in srgb, var(--primary-hover) 55%, transparent); }
+  .auth-visual > * { position: relative; z-index: 1; }
+  .auth-visual .logo-claro { font-family: var(--font-head); font-weight: 700; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+  .auth-visual .logo-claro .mark {
+    width: 30px; height: 30px; border-radius: 9px; background: #fff; color: var(--primary);
+    display: grid; place-items: center; font-family: 'Crimson Text', serif; font-style: italic; font-size: 22px;
+  }
+  .auth-visual h2 { font-family: var(--font-head); font-weight: 700; font-size: 30px; line-height: 1.25; max-width: 360px; }
+  .auth-visual p { font-size: 14.5px; color: rgba(255, 255, 255, .85); max-width: 340px; }
+  .auth-visual ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 12px; }
+  .auth-visual li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: rgba(255, 255, 255, .92); }
+
+  .auth-form-side { flex: 1 1 54%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; }
+  .auth-form-side .auth-top, .auth-form-side .auth-card { width: min(420px, 100%); }
+}

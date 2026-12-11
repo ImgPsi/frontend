@@ -7,9 +7,9 @@ import { NavItem, PillNav } from '../../shared/pill-nav';
   imports: [RouterOutlet, RouterLink, PillNav],
   template: `
     <div class="app-shell">
+      <app-pill-nav [itens]="itens" />
       <div class="demo-ribbon">Demonstração do MVP · dados fictícios salvos só neste navegador · <a routerLink="/">trocar visão</a></div>
       <router-outlet />
-      <app-pill-nav [itens]="itens" />
     </div>
   `,
 })

@@ -7,8 +7,8 @@ import { NavItem, PillNav } from '../../shared/pill-nav';
   imports: [RouterOutlet, PillNav],
   template: `
     <div class="app-shell">
-      <router-outlet />
       <app-pill-nav class="no-print" [itens]="itens" />
+      <router-outlet />
     </div>
   `,
 })

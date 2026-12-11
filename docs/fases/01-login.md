@@ -39,6 +39,7 @@ Trocar o login simulado por autenticação real, criando o backend Django do zer
 - **Ponte com os dados simulados**: o resto do perfil (site, agenda, atendimento, notas de sessão…) ainda não existe no backend (Fase 2+). Ao logar/cadastrar de verdade, o `Store` cria ou atualiza um registro local sob o **id real** devolvido pela API — e se já existir um registro de demonstração com o mesmo slug (psicóloga) ou mesmo e-mail/código de convite (paciente), ele é "reivindicado" (só troca o id), em vez de duplicado. É assim que a conta de demonstração da Isabela continua com toda a agenda/pacientes simulados depois do primeiro login real.
 - Guards (`psicologaGuard`, `pacienteGuard`) não precisaram mudar — já liam `store.login()`, que agora deriva do token de verdade.
 - Estado de carregamento (texto + botão desabilitado) em `/entrar` e `/site/:slug/acesso`, avisando que a primeira chamada pode demorar (Render gratuito "dorme" após 15 min sem tráfego).
+- Versão web do login/cadastro: breakpoint `>= 860px` em `styles.css` (painel de apresentação ao lado do formulário, menu de navegação migrando de pílula flutuante para barra fixa no topo) e botão "Início" com cara de botão (`.btn-voltar`) em vez de link de texto — ver `CHANGELOG.md`. Ainda falta o teste manual interativo citado no critério de pronto abaixo.
 
 ### Fora de escopo (fica para depois)
 

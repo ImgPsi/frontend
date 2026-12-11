@@ -26,6 +26,8 @@ export class Config {
   protected readonly nomesDias = DIAS_SEMANA;
   protected readonly fmtCpf = formatarCpf;
 
+  protected readonly aba = signal<'perfil' | 'atendimento' | 'horarios' | 'conta'>('perfil');
+
   // ---------- dados pessoais (rascunho) ----------
   protected readonly dados = signal<Perfil>({ ...this.store.perfil() });
   protected readonly tentouDados = signal(false);

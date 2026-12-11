@@ -8,11 +8,23 @@ import { cpfValido, crpValido, emailValido, formatarCpf } from '../../data/util'
   selector: 'app-cadastro',
   template: `
     <div class="auth-page">
-      <div class="auth-top">
-        <button type="button" class="link-btn" (click)="ir('/')">&#8249; Início</button>
-        <span class="grow"></span>
-        <span class="logo"><span class="logo-mark">i</span> ImgPsi</span>
-      </div>
+      <aside class="auth-visual">
+        <span class="logo-claro"><span class="mark">i</span> ImgPsi</span>
+        <h2>Crie sua conta em poucos minutos</h2>
+        <p>Comece grátis: monte o seu blog, defina os seus horários e já receba pacientes com agenda, pagamento e nota fiscal integrados.</p>
+        <ul>
+          <li>Blog e agenda com a sua cara</li>
+          <li>Pix, cartão e cobrança antecipada</li>
+          <li>NFS-e e Receita Saúde automáticos</li>
+          <li>Prontuário com LGPD e sala de vídeo</li>
+        </ul>
+      </aside>
+      <div class="auth-form-side">
+        <div class="auth-top">
+          <button type="button" class="btn-voltar" (click)="ir('/')">&#8249; Início</button>
+          <span class="grow"></span>
+          <span class="logo"><span class="logo-mark">i</span> ImgPsi</span>
+        </div>
       <div class="card auth-card">
         <h1>Criar conta</h1>
         <p class="lead">Para psicólogas e psicólogos com registro ativo no CRP.</p>
@@ -54,6 +66,7 @@ import { cpfValido, crpValido, emailValido, formatarCpf } from '../../data/util'
         <button type="button" class="btn ghost block" style="margin-top: 6px" (click)="ir('/entrar')">Já tenho conta · Entrar</button>
       </div>
       <p class="hint auth-card" style="text-align: center">Demonstração: os dados ficam só neste navegador. Não use sua senha real.</p>
+      </div>
     </div>
   `,
 })

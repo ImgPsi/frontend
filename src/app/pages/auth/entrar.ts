@@ -7,32 +7,45 @@ import { Toast } from '../../data/toast';
   selector: 'app-entrar',
   template: `
     <div class="auth-page">
-      <div class="auth-top">
-        <button type="button" class="link-btn" (click)="ir('/')">&#8249; Início</button>
-        <span class="grow"></span>
-        <span class="logo"><span class="logo-mark">i</span> ImgPsi</span>
-      </div>
-      <div class="card auth-card">
-        <h1>Entrar</h1>
-        <p class="lead">Área da psicóloga e do psicólogo.</p>
-        <form (submit)="entrar($event)">
-          <label class="field"><span>E-mail</span>
-            <input class="input" type="email" autocomplete="username" [value]="email()" (input)="email.set($any($event.target).value)" />
-          </label>
-          <label class="field"><span>Senha</span>
-            <input class="input" type="password" autocomplete="current-password" [value]="senha()" (input)="senha.set($any($event.target).value)" />
-          </label>
-          @if (erro()) {
-            <p class="erro">{{ erro() }}</p>
-          }
-          @if (carregando()) {
-            <p class="hint">Entrando… na primeira vez pode levar até um minuto (o servidor estava "dormindo").</p>
-          }
-          <button type="submit" class="btn block" style="margin-top: 18px" [disabled]="carregando()">
-            {{ carregando() ? 'Entrando…' : 'Entrar' }}
-          </button>
-        </form>
-        <button type="button" class="btn ghost block" style="margin-top: 6px" (click)="ir('/cadastro')">Ainda não tenho conta · Criar conta</button>
+      <aside class="auth-visual">
+        <span class="logo-claro"><span class="mark">i</span> ImgPsi</span>
+        <h2>Seu consultório inteiro em um só lugar</h2>
+        <p>Blog personalizável, agenda, pagamento e nota fiscal automática — tudo o que psicólogas e psicólogos precisam para atender, sem planilha nem sistema avulso.</p>
+        <ul>
+          <li>Blog e agenda com a sua cara</li>
+          <li>Pix, cartão e cobrança antecipada</li>
+          <li>NFS-e e Receita Saúde automáticos</li>
+          <li>Prontuário com LGPD e sala de vídeo</li>
+        </ul>
+      </aside>
+      <div class="auth-form-side">
+        <div class="auth-top">
+          <button type="button" class="btn-voltar" (click)="ir('/')">&#8249; Início</button>
+          <span class="grow"></span>
+          <span class="logo"><span class="logo-mark">i</span> ImgPsi</span>
+        </div>
+        <div class="card auth-card">
+          <h1>Entrar</h1>
+          <p class="lead">Área da psicóloga e do psicólogo.</p>
+          <form (submit)="entrar($event)">
+            <label class="field"><span>E-mail</span>
+              <input class="input" type="email" autocomplete="username" [value]="email()" (input)="email.set($any($event.target).value)" />
+            </label>
+            <label class="field"><span>Senha</span>
+              <input class="input" type="password" autocomplete="current-password" [value]="senha()" (input)="senha.set($any($event.target).value)" />
+            </label>
+            @if (erro()) {
+              <p class="erro">{{ erro() }}</p>
+            }
+            @if (carregando()) {
+              <p class="hint">Entrando… na primeira vez pode levar até um minuto (o servidor estava "dormindo").</p>
+            }
+            <button type="submit" class="btn block" style="margin-top: 18px" [disabled]="carregando()">
+              {{ carregando() ? 'Entrando…' : 'Entrar' }}
+            </button>
+          </form>
+          <button type="button" class="btn ghost block" style="margin-top: 6px" (click)="ir('/cadastro')">Ainda não tenho conta · Criar conta</button>
+        </div>
       </div>
     </div>
   `,
