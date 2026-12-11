@@ -10,6 +10,7 @@ import { cpfValido, emailValido, formatarCpf, idade, telefoneValido } from '../.
   template: `
     <div class="auth-page">
       @if (psi(); as p) {
+        <div class="auth-form-side">
         <div class="auth-top">
           <button type="button" class="btn-voltar" (click)="router.navigate(['/site', p.site.slug])">&#8249; Voltar ao blog</button>
         </div>
@@ -97,8 +98,11 @@ import { cpfValido, emailValido, formatarCpf, idade, telefoneValido } from '../.
             <p class="hint">Demonstração: os dados ficam só neste navegador. Não use sua senha real.</p>
           }
         </div>
+        </div>
       } @else {
-        <div class="card auth-card empty">Psicóloga não encontrada.</div>
+        <div class="auth-form-side">
+          <div class="card auth-card empty">Psicóloga não encontrada.</div>
+        </div>
       }
     </div>
   `,

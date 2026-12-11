@@ -113,6 +113,11 @@ img { display: block; max-width: 100%; }
 .row { display: flex; align-items: center; gap: 12px; }
 .row.between { justify-content: space-between; }
 .grow { flex: 1; min-width: 0; }
+/* campo de data (ex.: "Nascimento") ao lado de outro campo num .row: o widget nativo de
+   data não aceita ficar mais estreito que um tamanho mínimo e "furava" o card na tela
+   estreita do celular — deixa a dupla quebrar linha quando não cabem lado a lado */
+.row:has(input[type="date"]) { flex-wrap: wrap; align-items: stretch; }
+.row:has(input[type="date"]) > .field { flex: 1 1 180px; min-width: 180px; }
 .stack > * + * { margin-top: 10px; }
 
 /* ---------- botões ---------- */
@@ -271,6 +276,9 @@ button.notice { width: 100%; border: 0; font: inherit; color: var(--ink); text-a
 
 /* ---------- login / cadastro ---------- */
 .auth-page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 28px 16px 40px; }
+/* painel de apresentação (texto roxo com bullets) só existe no layout de duas colunas do desktop;
+   sem isto ele aparecia sem estilo nenhum, como texto cru, acima do formulário no celular */
+.auth-visual { display: none; }
 .auth-top { width: min(440px, 100%); display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
 .logo { font-family: var(--font-head); font-weight: 700; font-size: 20px; display: flex; align-items: center; gap: 8px; color: var(--ink); }
 .logo-mark {

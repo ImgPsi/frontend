@@ -23,6 +23,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 - `environment.prod.ts` atualizado com a URL real do backend em produção (`https://imgpsi.onrender.com/api`).
 
+### Corrigido
+- `.auth-visual` (painel de apresentação roxo de `/entrar` e `/cadastro`) ficava sem nenhum estilo abaixo de `860px`, aparecendo como texto cru acima do formulário no celular; agora só existe no layout de duas colunas do desktop (`display: none` por padrão, `flex` a partir de `860px`).
+- Tela inicial (`/`): o título "O que o ImgPsi faz por você" ficava sobre o roxo da faixa (`.band`), ilegível, por herdar a margem negativa de `.content` pensada para os cards do painel da psicóloga; a home agora cancela essa margem.
+- Tela inicial (`/`): removida a seção "Modo demonstração" (acesso como psicóloga/paciente de exemplo, blog público, restaurar dados) — o acesso de demonstração continua disponível por `/entrar` com as credenciais de demo.
+- Tela inicial (`/`): no desktop, a `.app-shell` ficava limitada a `980px` como as demais telas do app, deixando faixas vazias nas laterais; por ser a única tela de vitrine (pública, sem navegação), passa a ocupar a largura toda do navegador.
+- Campo "Nascimento" (`type="date"`) ao lado de outro campo num `.row` (acesso do paciente e cadastro de paciente pela psicóloga): o widget nativo de data tem uma largura mínima que o CSS não consegue encolher, e ele furava a borda do card no celular; a dupla agora quebra linha quando não cabe lado a lado.
+- Acesso do paciente (`/site/:slug/acesso`): essa tela não seguia a mesma estrutura de `.auth-top` + `.auth-form-side` de `/entrar` e `/cadastro`, então o layout de duas colunas do desktop (`@media (min-width: 860px)`) jogava o botão "Voltar ao blog" e o card lado a lado soltos, em vez de empilhados e centralizados.
+
 ### Pendente
 - Deploy do frontend na Vercel.
 - Teste manual ponta a ponta num navegador de verdade contra o backend em produção, inclusive em viewport mobile.
