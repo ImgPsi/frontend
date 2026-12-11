@@ -135,11 +135,13 @@ export class Config {
     this.toast.show('Horários salvos. Os pacientes já veem a nova disponibilidade.');
   }
 
-  protected trocarSenha(): void {
+  protected async trocarSenha(): Promise<void> {
     this.erroSenha.set('');
     if (this.senhaNova().length < 6) return this.erroSenha.set('A nova senha precisa ter pelo menos 6 caracteres.');
     if (this.senhaNova() !== this.senhaNova2()) return this.erroSenha.set('As senhas novas não conferem.');
-    if (!this.store.trocarSenha(this.senhaAtual(), this.senhaNova())) return this.erroSenha.set('Senha atual incorreta.');
+    if (!(await this.store.trocarSenha(this.senhaAtual(), this.senhaNova()))) {
+      return this.erroSenha.set('Senha atual incorreta.');
+    }
     this.senhaAtual.set('');
     this.senhaNova.set('');
     this.senhaNova2.set('');

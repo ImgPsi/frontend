@@ -180,3 +180,34 @@ export function inicioSessao(data: string, hora: string): Date {
   d.setHours(h, m, 0, 0);
   return d;
 }
+
+/** Conteúdo (claims) de um token JWT — só o necessário para o login real (Fase 1). */
+export interface TokenPayload {
+  exp?: number;
+  tipo?: 'psicologa' | 'paciente';
+  psi_id?: number | string;
+  paciente_id?: number | string;
+}
+
+/**
+ * Decodifica o "miolo" (payload) de um JWT, sem verificar a assinatura —
+ * a verificação de verdade é sempre do backend; aqui só lemos o que o
+ * próprio token já nos conta (tipo de login, validade) para decidir a UI
+ * sem precisar de uma chamada extra à API.
+ */
+export function decodificarToken(token: string): TokenPayload | null {
+  try {
+    const [, payload] = token.split('.');
+    if (!payload) return null;
+    const normalizado = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const texto = decodeURIComponent(
+      atob(normalizado)
+        .split('')
+        .map((c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'))
+        .join(''),
+    );
+    return JSON.parse(texto) as TokenPayload;
+  } catch {
+    return null;
+  }
+}

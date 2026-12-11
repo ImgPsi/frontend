@@ -1,18 +1,23 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
-import {
-  Atendimento,
-  DemoState,
-  Formato,
-  Login,
-  Paciente,
-  Perfil,
-  Post,
-  Psicologa,
-  Regime,
-  Sessao,
-  SiteConfig,
-} from './models';
-import { addDays, isoDate, parseDate, slugify, today, todayIso, token, uid } from './util';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { catchError, firstValueFrom, of } from 'rxjs';
+import { AuthApi } from './auth-api';
+import { Atendimento, DemoState, Formato, Paciente, Perfil, Post, Psicologa, Regime, Sessao, SiteConfig } from './models';
+import { TokenStorage } from './token-storage';
+import { addDays, isoDate, parseDate, today, todayIso, token, uid } from './util';
+
+/** Mensagem genérica para erro de rede (ex.: backend do Render ainda "acordando"). */
+const ERRO_REDE = 'Não foi possível falar com o servidor agora. Tente de novo em instantes.';
+
+function mensagemDeErro(erro: unknown, fallback: string): string {
+  const corpo = (erro as { error?: unknown })?.error;
+  if (corpo && typeof corpo === 'object') {
+    const primeiro = Object.values(corpo as Record<string, unknown>)[0];
+    if (Array.isArray(primeiro) && typeof primeiro[0] === 'string') return primeiro[0];
+    if (typeof primeiro === 'string') return primeiro;
+  }
+  if ((erro as { status?: number })?.status === 0) return ERRO_REDE;
+  return fallback;
+}
 
 /**
  * Estado da demonstração (MVP sem backend).
@@ -21,7 +26,9 @@ import { addDays, isoDate, parseDate, slugify, today, todayIso, token, uid } fro
  */
 
 const STORAGE_KEY = 'imgpsi-demo';
-const VERSAO = 3;
+// Fase 1 tirou `login` do DemoState (agora vem do token JWT) — versão
+// nova para não tentar reidratar um `DemoState` antigo com esse campo.
+const VERSAO = 4;
 
 export const HORARIOS_PADRAO = ['08:00', '09:00', '10:00', '11:00', '14:00', '15:00', '16:00', '17:00'];
 export const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -199,7 +206,7 @@ function isabela(): Psicologa {
 }
 
 function estadoInicial(): DemoState {
-  return { versao: VERSAO, psicologas: [isabela()], login: null };
+  return { versao: VERSAO, psicologas: [isabela()] };
 }
 
 function carregar(): DemoState {
@@ -240,7 +247,11 @@ export class Store {
   /** Psicóloga "em foco" nas páginas públicas (definida pelo endereço do blog). */
   private readonly psiFoco = signal<string | null>(null);
 
-  readonly login = computed<Login | null>(() => this.state().login);
+  private readonly authApi = inject(AuthApi);
+  private readonly tokens = inject(TokenStorage);
+
+  /** Quem está logado agora — deriva do token JWT (ver `data/token-storage.ts`), não deste estado. */
+  readonly login = this.tokens.login;
   readonly psiId = computed(() => this.login()?.psiId ?? this.psiFoco() ?? this.state().psicologas[0].id);
   readonly psi = computed<Psicologa>(
     () => this.state().psicologas.find((p) => p.id === this.psiId()) ?? this.state().psicologas[0],
@@ -321,144 +332,312 @@ export class Store {
     });
   }
 
-  conviteInfo(codigo: string): { psi: Psicologa; paciente: Paciente } | undefined {
-    for (const psi of this.state().psicologas) {
-      const paciente = psi.pacientes.find((p) => p.convite === codigo);
-      if (paciente) return { psi, paciente };
+  /**
+   * Dados para a tela de convite (`/convite/:codigo`) mostrar quem
+   * convidou, antes da ativação. Vem da API de verdade (Fase 1) — por
+   * isso não tem mais `perfil.foto`/`site.nomeExibicao` (isso é do
+   * blog, Fase 3): só o nome completo e o CRP mesmo.
+   */
+  async conviteInfo(codigo: string): Promise<{ paciente: { nome: string; email: string }; psicologa: { nomeCompleto: string; crp: string } } | undefined> {
+    try {
+      return await firstValueFrom(this.authApi.conviteInfo(codigo));
+    } catch {
+      return undefined;
     }
-    return undefined;
   }
 
   // ---------------------------------------------------------------------------
   // Contas e acesso
   // ---------------------------------------------------------------------------
-  entrarPsicologa(email: string, senha: string): boolean {
-    const psi = this.state().psicologas.find(
-      (p) => p.perfil.email.toLowerCase() === email.trim().toLowerCase() && p.perfil.senha === senha,
-    );
-    if (!psi) return false;
-    this.state.update((s) => ({ ...s, login: { tipo: 'psicologa', psiId: psi.id } }));
-    return true;
+  /**
+   * A partir daqui os métodos chamam a API de verdade (Fase 1) — por
+   * isso viraram `async`. Continuam com o mesmo nome e os mesmos
+   * parâmetros de antes (ver `docs/fases/01-login.md`: "a interface
+   * pública do Store continua igual"), só que agora retornam uma
+   * Promise em vez de um valor direto, e as telas que os chamam usam
+   * `await`.
+   *
+   * O resto do perfil da psicóloga/paciente (site, agenda, notas…)
+   * ainda não existe no backend (isso é Fase 2+), então continuamos
+   * guardando esses dados simulados localmente — só que agora "sob" o
+   * id real que a API devolveu, em vez de um id inventado no navegador.
+   */
+
+  async entrarPsicologa(email: string, senha: string): Promise<boolean> {
+    try {
+      const resp = await firstValueFrom(this.authApi.loginPsicologa(email.trim(), senha));
+      this.tokens.definir(resp.access, resp.refresh);
+      this.garantirPsicologaLocal(
+        String(resp.psicologa.id),
+        { nomeCompleto: resp.psicologa.nomeCompleto, email: email.trim().toLowerCase() },
+        { slug: resp.psicologa.slug, nomeExibicao: resp.psicologa.nomeCompleto },
+      );
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** Retorna uma mensagem de erro ou null quando deu certo. */
-  cadastrarPsicologa(dados: NovaPsicologa): string | null {
-    const email = dados.email.trim().toLowerCase();
-    if (this.state().psicologas.some((p) => p.perfil.email.toLowerCase() === email)) {
-      return 'Já existe uma conta com esse e-mail.';
+  async cadastrarPsicologa(dados: NovaPsicologa): Promise<string | null> {
+    try {
+      const resp = await firstValueFrom(
+        this.authApi.cadastrarPsicologa({
+          nomeCompleto: dados.nomeCompleto.trim(),
+          email: dados.email.trim(),
+          cpf: dados.cpf,
+          crp: dados.crp.trim().replace(/^CRP[\s-]*/i, ''),
+          senha: dados.senha,
+        }),
+      );
+      this.tokens.definir(resp.access, resp.refresh);
+      this.garantirPsicologaLocal(
+        String(resp.psicologa.id),
+        { nomeCompleto: resp.psicologa.nomeCompleto, email: dados.email.trim().toLowerCase(), cpf: dados.cpf, crp: dados.crp.trim() },
+        { slug: resp.psicologa.slug, nomeExibicao: resp.psicologa.nomeCompleto },
+      );
+      return null;
+    } catch (erro) {
+      return mensagemDeErro(erro, 'Não foi possível criar a conta.');
     }
-    const base = slugify(dados.nomeCompleto) || 'psicologa';
-    let slug = base;
-    let n = 2;
-    while (this.state().psicologas.some((p) => p.site.slug === slug)) slug = `${base}-${n++}`;
-    const partes = dados.nomeCompleto.trim().split(/\s+/);
-    const exibicao = partes.length > 1 ? `${partes[0]} ${partes[partes.length - 1]}` : partes[0];
-    const id = uid();
-    const nova: Psicologa = {
-      id,
-      perfil: {
-        nomeCompleto: dados.nomeCompleto.trim(),
-        email,
-        senha: dados.senha,
-        cpf: dados.cpf,
-        telefone: '',
-        crp: dados.crp.trim().replace(/^CRP[\s-]*/i, ''),
-        cnpj: '',
-        cep: '',
-        endereco: '',
-        foto: '',
-      },
-      atendimento: { modalidade: 'ambos', duracao: 50, valorSessao: 150, valorPacote: 560, horarios: horariosPadrao() },
-      site: {
-        slug,
-        nomeExibicao: exibicao,
-        cidade: '',
-        fraseLinha1: 'Um espaço de escuta e cuidado',
-        fraseLinha2: 'no seu tempo',
-        sobre: 'Conte aqui quem você é, quem você atende e como trabalha.',
-        abordagemTitulo: 'Minha abordagem',
-        abordagemTexto: 'Explique em poucas linhas a sua abordagem terapêutica.',
-        especialidades: [],
-        corPrincipal: '#7C3AED',
-        fonteTitulos: 'serifada',
-        modelo: 'sereno',
-        publicado: false,
-        posts: [],
-      },
-      regime: 'PF',
-      pacientes: [],
-      sessoes: [],
-      recibos: [],
-    };
-    this.state.update((s) => ({ ...s, psicologas: [...s.psicologas, nova], login: { tipo: 'psicologa', psiId: id } }));
-    return null;
   }
 
-  entrarPaciente(psiId: string, email: string, senha: string): boolean {
-    const psi = this.state().psicologas.find((p) => p.id === psiId);
-    const pac = psi?.pacientes.find(
-      (p) => p.ativo && p.email.toLowerCase() === email.trim().toLowerCase() && p.senha === senha,
+  /**
+   * Garante localmente a psicóloga e o paciente que acabaram de se
+   * autenticar, os dois sob o id REAL devolvido pela API (não o id local
+   * que a página pública usa para achar a psicóloga pelo slug — ver
+   * `entrarPaciente` abaixo). É assim que `psi()`/`pacienteLogado()`
+   * continuam encontrando os dois depois do login.
+   */
+  private aplicarLoginPaciente(
+    resp: { psicologa: { id: number; nomeCompleto: string; slug: string; crp: string }; paciente: { id: number; nome: string } },
+    dadosExtras: Partial<Paciente>,
+    opcoes: { convite?: string } = {},
+  ): void {
+    this.garantirPsicologaLocal(
+      String(resp.psicologa.id),
+      { nomeCompleto: resp.psicologa.nomeCompleto, crp: resp.psicologa.crp },
+      { slug: resp.psicologa.slug, nomeExibicao: resp.psicologa.nomeCompleto },
     );
-    if (!psi || !pac) return false;
-    this.state.update((s) => ({ ...s, login: { tipo: 'paciente', psiId, pacienteId: pac.id } }));
-    return true;
+    this.garantirPacienteLocal(
+      String(resp.psicologa.id),
+      String(resp.paciente.id),
+      { nome: resp.paciente.nome, ...dadosExtras },
+      opcoes,
+    );
+  }
+
+  async entrarPaciente(psiId: string, email: string, senha: string): Promise<boolean> {
+    const slug = this.psiPorId(psiId)?.site.slug;
+    if (!slug) return false;
+    try {
+      const resp = await firstValueFrom(this.authApi.loginPaciente(slug, email.trim(), senha));
+      this.tokens.definir(resp.access, resp.refresh);
+      this.aplicarLoginPaciente(resp, { email: email.trim().toLowerCase(), ativo: true });
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** Cadastro feito pelo próprio paciente a partir do blog. Retorna erro ou null. */
-  cadastrarPaciente(psiId: string, dados: NovoPaciente & { senha: string }): string | null {
-    const psi = this.state().psicologas.find((p) => p.id === psiId);
-    if (!psi) return 'Psicóloga não encontrada.';
-    const email = dados.email.trim().toLowerCase();
-    if (psi.pacientes.some((p) => p.email.toLowerCase() === email && p.ativo)) {
-      return 'Você já tem cadastro com esse e-mail. Use a opção "Entrar".';
+  async cadastrarPaciente(psiId: string, dados: NovoPaciente & { senha: string }): Promise<string | null> {
+    const slug = this.psiPorId(psiId)?.site.slug;
+    if (!slug) return 'Psicóloga não encontrada.';
+    try {
+      const resp = await firstValueFrom(
+        this.authApi.cadastrarPaciente(slug, {
+          nome: dados.nome.trim(),
+          cpf: dados.cpf,
+          nascimento: dados.nascimento,
+          telefone: dados.telefone,
+          email: dados.email.trim(),
+          senha: dados.senha,
+          responsavelNome: dados.responsavelNome,
+          responsavelCpf: dados.responsavelCpf,
+        }),
+      );
+      this.tokens.definir(resp.access, resp.refresh);
+      this.aplicarLoginPaciente(resp, {
+        cpf: dados.cpf,
+        nascimento: dados.nascimento,
+        telefone: dados.telefone,
+        email: dados.email.trim().toLowerCase(),
+        responsavelNome: dados.responsavelNome,
+        responsavelCpf: dados.responsavelCpf,
+        ativo: true,
+      });
+      return null;
+    } catch (erro) {
+      return mensagemDeErro(erro, 'Não foi possível concluir o cadastro.');
     }
-    const id = uid();
-    const pac: Paciente = {
-      id,
-      nome: dados.nome.trim(),
-      cpf: dados.cpf,
-      nascimento: dados.nascimento,
-      telefone: dados.telefone,
-      email,
-      responsavelNome: dados.responsavelNome,
-      responsavelCpf: dados.responsavelCpf,
-      desde: todayIso(),
-      notas: [],
-      senha: dados.senha,
-      ativo: true,
-    };
-    this.patchPsiById(psiId, (p) => ({ ...p, pacientes: [...p.pacientes, pac] }));
-    this.state.update((s) => ({ ...s, login: { tipo: 'paciente', psiId, pacienteId: id } }));
-    return null;
   }
 
-  ativarConvite(codigo: string, senha: string): boolean {
-    const info = this.conviteInfo(codigo);
-    if (!info) return false;
-    this.patchPsiById(info.psi.id, (p) => ({
-      ...p,
-      pacientes: p.pacientes.map((x) =>
-        x.id === info.paciente.id ? { ...x, senha, ativo: true, convite: undefined } : x,
-      ),
-    }));
-    this.state.update((s) => ({ ...s, login: { tipo: 'paciente', psiId: info.psi.id, pacienteId: info.paciente.id } }));
-    return true;
+  async ativarConvite(codigo: string, senha: string): Promise<boolean> {
+    try {
+      const resp = await firstValueFrom(this.authApi.ativarConvite(codigo, senha));
+      this.tokens.definir(resp.access, resp.refresh);
+      this.aplicarLoginPaciente(resp, { ativo: true }, { convite: codigo });
+      return true;
+    } catch {
+      return false;
+    }
   }
 
-  /** Entrada rápida da tela inicial da demonstração. */
-  entrarDemo(tipo: 'psicologa' | 'paciente'): void {
-    const login: Login = tipo === 'psicologa' ? { tipo, psiId: 'isa' } : { tipo, psiId: 'isa', pacienteId: 'p1' };
-    this.state.update((s) => ({ ...s, login }));
+  /** Entrada rápida da tela inicial da demonstração — usa o login real com as credenciais de demo. */
+  async entrarDemo(tipo: 'psicologa' | 'paciente'): Promise<boolean> {
+    if (tipo === 'psicologa') return this.entrarPsicologa('isabela@exemplo.com', 'demo123');
+    return this.entrarPaciente('isa', 'rafael@exemplo.com', 'demo123');
   }
 
-  trocarSenha(atual: string, nova: string): boolean {
-    if (this.perfil().senha !== atual) return false;
-    this.atualizarPerfil({ senha: nova });
-    return true;
+  async trocarSenha(atual: string, nova: string): Promise<boolean> {
+    try {
+      await firstValueFrom(this.authApi.trocarSenha(atual, nova));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   sair(): void {
-    this.state.update((s) => ({ ...s, login: null }));
+    const refresh = this.tokens.refreshToken();
+    this.tokens.limpar();
+    if (refresh) {
+      // "Melhor esforço": invalida o refresh token no servidor, mas não
+      // atrasa o logout local por causa disso (o token local já foi
+      // apagado acima, então a UI já reflete "deslogado").
+      firstValueFrom(this.authApi.logout(refresh).pipe(catchError(() => of(undefined)))).catch(() => undefined);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Contas e acesso — dados locais (simulados) de quem já fez login de verdade
+  // ---------------------------------------------------------------------------
+  private psiPorId(id: string): Psicologa | undefined {
+    return this.state().psicologas.find((p) => p.id === id);
+  }
+
+  /**
+   * Cria (ou atualiza) localmente a psicóloga autenticada, para as telas
+   * que ainda são simuladas (site, agenda, pacientes…).
+   *
+   * Se já existe um registro local com o MESMO slug mas um id diferente
+   * — é o caso da psicóloga de demonstração, cujo id local (`isa`) nunca
+   * foi o id real do backend — "reivindica" esse registro trocando só o
+   * `id`, em vez de criar um segundo registro vazio ao lado dele. Assim
+   * o primeiro login real da conta de demonstração continua com toda a
+   * agenda/pacientes/site simulados que já existiam.
+   */
+  private garantirPsicologaLocal(id: string, perfil: Partial<Perfil>, site: Partial<SiteConfig>): void {
+    this.state.update((s) => {
+      if (s.psicologas.some((p) => p.id === id)) {
+        return {
+          ...s,
+          psicologas: s.psicologas.map((p) =>
+            p.id === id ? { ...p, perfil: { ...p.perfil, ...perfil }, site: { ...p.site, ...site } } : p,
+          ),
+        };
+      }
+      const paraReivindicar = site.slug ? s.psicologas.find((p) => p.site.slug === site.slug) : undefined;
+      if (paraReivindicar) {
+        return {
+          ...s,
+          psicologas: s.psicologas.map((p) =>
+            p === paraReivindicar
+              ? { ...p, id, perfil: { ...p.perfil, ...perfil }, site: { ...p.site, ...site } }
+              : p,
+          ),
+        };
+      }
+      const nova: Psicologa = {
+        id,
+        perfil: {
+          nomeCompleto: '',
+          email: '',
+          senha: '',
+          cpf: '',
+          telefone: '',
+          crp: '',
+          cnpj: '',
+          cep: '',
+          endereco: '',
+          foto: '',
+          ...perfil,
+        },
+        atendimento: { modalidade: 'ambos', duracao: 50, valorSessao: 150, valorPacote: 560, horarios: horariosPadrao() },
+        site: {
+          slug: '',
+          nomeExibicao: '',
+          cidade: '',
+          fraseLinha1: 'Um espaço de escuta e cuidado',
+          fraseLinha2: 'no seu tempo',
+          sobre: 'Conte aqui quem você é, quem você atende e como trabalha.',
+          abordagemTitulo: 'Minha abordagem',
+          abordagemTexto: 'Explique em poucas linhas a sua abordagem terapêutica.',
+          especialidades: [],
+          corPrincipal: '#7C3AED',
+          fonteTitulos: 'serifada',
+          modelo: 'sereno',
+          publicado: false,
+          posts: [],
+          ...site,
+        },
+        regime: 'PF',
+        pacientes: [],
+        sessoes: [],
+        recibos: [],
+      };
+      return { ...s, psicologas: [...s.psicologas, nova] };
+    });
+  }
+
+  /**
+   * Cria (ou atualiza) localmente o paciente autenticado, dentro da
+   * psicóloga correspondente (já com o id real — ver
+   * `garantirPsicologaLocal`). Mesma lógica de "reivindicar" um registro
+   * de demonstração existente: por e-mail (login/autocadastro) ou pelo
+   * código de convite (ativação de convite), para não perder as notas e
+   * os dados que já existiam localmente.
+   */
+  private garantirPacienteLocal(
+    psiId: string,
+    id: string,
+    dados: Partial<Paciente>,
+    opcoes: { convite?: string } = {},
+  ): void {
+    this.patchPsiById(psiId, (p) => {
+      if (p.pacientes.some((x) => x.id === id)) {
+        return {
+          ...p,
+          pacientes: p.pacientes.map((x) => (x.id === id ? { ...x, ...dados, convite: undefined } : x)),
+        };
+      }
+      const email = dados.email?.toLowerCase();
+      const paraReivindicar = p.pacientes.find(
+        (x) => (opcoes.convite && x.convite === opcoes.convite) || (!!email && x.email.toLowerCase() === email),
+      );
+      if (paraReivindicar) {
+        return {
+          ...p,
+          pacientes: p.pacientes.map((x) =>
+            x === paraReivindicar ? { ...x, id, ...dados, convite: undefined } : x,
+          ),
+        };
+      }
+      const novo: Paciente = {
+        id,
+        nome: '',
+        cpf: '',
+        nascimento: '',
+        telefone: '',
+        email: '',
+        desde: todayIso(),
+        notas: [],
+        ativo: true,
+        ...dados,
+      };
+      return { ...p, pacientes: [...p.pacientes, novo] };
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -617,8 +796,15 @@ export class Store {
     return convite;
   }
 
+  /**
+   * Restaura os dados locais simulados e desloga.
+   * Não "desfaz" nada no backend real (ex.: uma senha trocada com
+   * `trocarSenha` continua a nova no servidor) — isso é só para os
+   * dados de demonstração que ainda vivem só no navegador.
+   */
   restaurarDemo(): void {
     this.state.set(estadoInicial());
     this.psiFoco.set(null);
+    this.tokens.limpar();
   }
 }

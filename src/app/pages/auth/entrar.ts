@@ -25,7 +25,12 @@ import { Toast } from '../../data/toast';
           @if (erro()) {
             <p class="erro">{{ erro() }}</p>
           }
-          <button type="submit" class="btn block" style="margin-top: 18px">Entrar</button>
+          @if (carregando()) {
+            <p class="hint">Entrando… na primeira vez pode levar até um minuto (o servidor estava "dormindo").</p>
+          }
+          <button type="submit" class="btn block" style="margin-top: 18px" [disabled]="carregando()">
+            {{ carregando() ? 'Entrando…' : 'Entrar' }}
+          </button>
         </form>
         <button type="button" class="btn ghost block" style="margin-top: 6px" (click)="ir('/cadastro')">Ainda não tenho conta · Criar conta</button>
       </div>
@@ -48,19 +53,26 @@ export class Entrar {
   protected readonly email = signal('');
   protected readonly senha = signal('');
   protected readonly erro = signal('');
+  protected readonly carregando = signal(false);
 
   protected preencher(): void {
     this.email.set('isabela@exemplo.com');
     this.senha.set('demo123');
   }
 
-  protected entrar(ev: Event): void {
+  protected async entrar(ev: Event): Promise<void> {
     ev.preventDefault();
-    if (this.store.entrarPsicologa(this.email(), this.senha())) {
-      this.toast.show(`Olá, ${this.store.site().nomeExibicao.split(' ')[0]}!`);
-      this.router.navigateByUrl('/psicologa');
-    } else {
-      this.erro.set('E-mail ou senha incorretos.');
+    this.erro.set('');
+    this.carregando.set(true);
+    try {
+      if (await this.store.entrarPsicologa(this.email(), this.senha())) {
+        this.toast.show(`Olá, ${this.store.site().nomeExibicao.split(' ')[0]}!`);
+        this.router.navigateByUrl('/psicologa');
+      } else {
+        this.erro.set('E-mail ou senha incorretos.');
+      }
+    } finally {
+      this.carregando.set(false);
     }
   }
 

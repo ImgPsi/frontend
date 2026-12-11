@@ -120,8 +120,13 @@ export type Login =
   | { tipo: 'psicologa'; psiId: string }
   | { tipo: 'paciente'; psiId: string; pacienteId: string };
 
+/**
+ * A partir da Fase 1, "quem está logado" vem do token JWT (ver
+ * `data/token-storage.ts`), não mais deste estado — por isso não há mais
+ * campo `login` aqui. O resto (site, agenda, pacientes…) continua
+ * simulado neste estado até as fases seguintes.
+ */
 export interface DemoState {
   versao: number;
   psicologas: Psicologa[];
-  login: Login | null;
 }

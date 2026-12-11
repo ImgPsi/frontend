@@ -47,7 +47,9 @@ import { cpfValido, crpValido, emailValido, formatarCpf } from '../../data/util'
               <p class="erro">{{ e }}</p>
             }
           }
-          <button type="submit" class="btn block" style="margin-top: 18px">Criar minha conta</button>
+          <button type="submit" class="btn block" style="margin-top: 18px" [disabled]="carregando()">
+            {{ carregando() ? 'Criando…' : 'Criar minha conta' }}
+          </button>
         </form>
         <button type="button" class="btn ghost block" style="margin-top: 6px" (click)="ir('/entrar')">Já tenho conta · Entrar</button>
       </div>
@@ -69,6 +71,7 @@ export class Cadastro {
   protected readonly aceite = signal(false);
   protected readonly tentou = signal(false);
   protected readonly erroServidor = signal('');
+  protected readonly carregando = signal(false);
 
   protected readonly fmtCpf = formatarCpf;
 
@@ -85,24 +88,29 @@ export class Cadastro {
     return e;
   });
 
-  protected criar(ev: Event): void {
+  protected async criar(ev: Event): Promise<void> {
     ev.preventDefault();
     this.tentou.set(true);
     this.erroServidor.set('');
     if (this.erros().length) return;
-    const erro = this.store.cadastrarPsicologa({
-      nomeCompleto: this.nome(),
-      email: this.email(),
-      cpf: this.cpf(),
-      crp: this.crp(),
-      senha: this.senha(),
-    });
-    if (erro) {
-      this.erroServidor.set(erro);
-      return;
+    this.carregando.set(true);
+    try {
+      const erro = await this.store.cadastrarPsicologa({
+        nomeCompleto: this.nome(),
+        email: this.email(),
+        cpf: this.cpf(),
+        crp: this.crp(),
+        senha: this.senha(),
+      });
+      if (erro) {
+        this.erroServidor.set(erro);
+        return;
+      }
+      this.toast.show('Conta criada! Complete seu perfil e seus horários.', 4000);
+      this.router.navigateByUrl('/psicologa/config');
+    } finally {
+      this.carregando.set(false);
     }
-    this.toast.show('Conta criada! Complete seu perfil e seus horários.', 4000);
-    this.router.navigateByUrl('/psicologa/config');
   }
 
   protected ir(url: string): void {

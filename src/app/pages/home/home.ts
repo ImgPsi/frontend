@@ -82,9 +82,12 @@ export class Home {
     this.router.navigateByUrl(url);
   }
 
-  protected entrarPaciente(): void {
-    this.store.entrarDemo('paciente');
-    this.router.navigateByUrl('/paciente');
+  protected async entrarPaciente(): Promise<void> {
+    if (await this.store.entrarDemo('paciente')) {
+      this.router.navigateByUrl('/paciente');
+    } else {
+      this.toast.show('Não foi possível entrar com a conta de demonstração agora.');
+    }
   }
 
   protected restaurar(): void {

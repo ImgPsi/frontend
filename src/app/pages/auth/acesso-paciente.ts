@@ -41,7 +41,12 @@ import { cpfValido, emailValido, formatarCpf, idade, telefoneValido } from '../.
               @if (erro()) {
                 <p class="erro">{{ erro() }}</p>
               }
-              <button type="submit" class="btn block" style="margin-top: 18px">Entrar e agendar</button>
+              @if (carregando()) {
+                <p class="hint">Só um instante… na primeira vez pode levar até um minuto.</p>
+              }
+              <button type="submit" class="btn block" style="margin-top: 18px" [disabled]="carregando()">
+                {{ carregando() ? 'Entrando…' : 'Entrar e agendar' }}
+              </button>
             </form>
             <p class="hint">Demonstração: rafael&#64;exemplo.com / demo123 <button type="button" class="link-btn" (click)="preencher()">Preencher</button></p>
           } @else {
@@ -85,7 +90,9 @@ import { cpfValido, emailValido, formatarCpf, idade, telefoneValido } from '../.
                   <p class="erro">{{ e }}</p>
                 }
               }
-              <button type="submit" class="btn block" style="margin-top: 18px">Criar acesso e agendar</button>
+              <button type="submit" class="btn block" style="margin-top: 18px" [disabled]="carregando()">
+                {{ carregando() ? 'Criando…' : 'Criar acesso e agendar' }}
+              </button>
             </form>
             <p class="hint">Demonstração: os dados ficam só neste navegador. Não use sua senha real.</p>
           }
@@ -116,6 +123,7 @@ export class AcessoPaciente {
   protected readonly erro = signal('');
   protected readonly tentou = signal(false);
   protected readonly erroServidor = signal('');
+  protected readonly carregando = signal(false);
 
   protected readonly fmtCpf = formatarCpf;
   protected readonly menor = computed(() => !!this.nascimento() && idade(this.nascimento()) < 18);
@@ -152,37 +160,49 @@ export class AcessoPaciente {
     this.senha.set('demo123');
   }
 
-  protected entrar(ev: Event): void {
+  protected async entrar(ev: Event): Promise<void> {
     ev.preventDefault();
     const p = this.psi();
-    if (p && this.store.entrarPaciente(p.id, this.email(), this.senha())) {
-      this.router.navigateByUrl('/paciente/agendar');
-    } else {
-      this.erro.set('E-mail ou senha incorretos.');
+    if (!p) return;
+    this.erro.set('');
+    this.carregando.set(true);
+    try {
+      if (await this.store.entrarPaciente(p.id, this.email(), this.senha())) {
+        this.router.navigateByUrl('/paciente/agendar');
+      } else {
+        this.erro.set('E-mail ou senha incorretos.');
+      }
+    } finally {
+      this.carregando.set(false);
     }
   }
 
-  protected cadastrar(ev: Event): void {
+  protected async cadastrar(ev: Event): Promise<void> {
     ev.preventDefault();
     this.tentou.set(true);
     this.erroServidor.set('');
     const p = this.psi();
     if (!p || this.errosCadastro().length) return;
-    const erro = this.store.cadastrarPaciente(p.id, {
-      nome: this.nome(),
-      cpf: this.cpf(),
-      nascimento: this.nascimento(),
-      telefone: this.telefone(),
-      email: this.email(),
-      senha: this.senha(),
-      responsavelNome: this.menor() ? this.respNome() : undefined,
-      responsavelCpf: this.menor() ? this.respCpf() : undefined,
-    });
-    if (erro) {
-      this.erroServidor.set(erro);
-      return;
+    this.carregando.set(true);
+    try {
+      const erro = await this.store.cadastrarPaciente(p.id, {
+        nome: this.nome(),
+        cpf: this.cpf(),
+        nascimento: this.nascimento(),
+        telefone: this.telefone(),
+        email: this.email(),
+        senha: this.senha(),
+        responsavelNome: this.menor() ? this.respNome() : undefined,
+        responsavelCpf: this.menor() ? this.respCpf() : undefined,
+      });
+      if (erro) {
+        this.erroServidor.set(erro);
+        return;
+      }
+      this.toast.show('Cadastro feito! Agora escolha o seu horário.');
+      this.router.navigateByUrl('/paciente/agendar');
+    } finally {
+      this.carregando.set(false);
     }
-    this.toast.show('Cadastro feito! Agora escolha o seu horário.');
-    this.router.navigateByUrl('/paciente/agendar');
   }
 }
