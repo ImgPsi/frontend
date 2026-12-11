@@ -17,9 +17,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - `docs/fases/01-login.md` com o plano técnico detalhado da Fase 1, atualizado para refletir o que foi implementado.
 - `docs/decisions/template.md` para registrar decisões arquiteturais (ADR).
 
+- `environment.prod.ts` atualizado com a URL real do backend em produção (`https://imgpsi.onrender.com/api`).
+
 ### Pendente
-- `environment.prod.ts` ainda aponta para um placeholder — falta o deploy real do backend no Render.
-- Teste manual ponta a ponta num navegador de verdade (`ng serve` + backend rodando), inclusive em viewport mobile.
+- Deploy do frontend na Vercel.
+- Teste manual ponta a ponta num navegador de verdade contra o backend em produção, inclusive em viewport mobile.
 
 ## [0.1.0] — MVP navegável (antes deste changelog)
 

@@ -34,14 +34,6 @@ import { Toast } from '../../data/toast';
         </form>
         <button type="button" class="btn ghost block" style="margin-top: 6px" (click)="ir('/cadastro')">Ainda não tenho conta · Criar conta</button>
       </div>
-
-      <div class="notice info small auth-card" style="margin-top: 14px">
-        <span class="ico primary">i</span>
-        <div class="grow">
-          Demonstração: <strong>isabela&#64;exemplo.com</strong> / <strong>demo123</strong>. Não use sua senha real.
-          <button type="button" class="link-btn" (click)="preencher()">Preencher</button>
-        </div>
-      </div>
     </div>
   `,
 })
@@ -54,11 +46,6 @@ export class Entrar {
   protected readonly senha = signal('');
   protected readonly erro = signal('');
   protected readonly carregando = signal(false);
-
-  protected preencher(): void {
-    this.email.set('isabela@exemplo.com');
-    this.senha.set('demo123');
-  }
 
   protected async entrar(ev: Event): Promise<void> {
     ev.preventDefault();
