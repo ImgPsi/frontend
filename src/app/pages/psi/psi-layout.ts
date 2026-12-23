@@ -6,7 +6,7 @@ import { NavItem, PillNav } from '../../shared/pill-nav';
   selector: 'app-psi-layout',
   imports: [RouterOutlet, PillNav],
   template: `
-    <div class="app-shell">
+    <div class="app-shell app-shell-nav">
       <app-pill-nav class="no-print" [itens]="itens" />
       <router-outlet />
     </div>

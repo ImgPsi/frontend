@@ -28,12 +28,32 @@ Comentário no código não substitui isso — comentário explica o *porquê* l
 
 ## Web e mobile: não são fases separadas
 
-Não existe "depois fazemos a versão mobile". O app é um único Angular responsivo, instalável como PWA (`public/manifest.webmanifest`). Toda tela nova ou alterada precisa ser validada em dois breakpoints antes de ser considerada pronta:
+Não existe "depois fazemos a versão mobile". O app é um único Angular responsivo, instalável como PWA (`public/manifest.webmanifest`). Toda tela nova ou alterada precisa ser validada em três larguras antes de ser considerada pronta:
 
-- Desktop (o padrão de qualquer navegador).
-- Mobile (≤ 420px de largura) — é o caso mais comum para o paciente, que normalmente chega por um link de WhatsApp no celular.
+- Mobile (≤ 420px de largura) — é o caso mais comum para o paciente, que normalmente chega por um link de WhatsApp no celular. Moldura de celular (`.app-shell`), menu inferior em pílula flutuante.
+- Web/tablet (≥ 860px) — o menu em pílula vira uma barra de navegação fixa no topo (`position: sticky`); conteúdo ganha uma coluna de leitura mais larga (`.content`).
+- Desktop amplo (≥ 1180px) — ver seção "Layout desktop (sidebar)" abaixo.
 
 Um app nativo empacotado (Capacitor) só é avaliado na Fase 11 do roadmap, e mesmo assim reaproveitaria a mesma API — não é um projeto paralelo.
+
+## Layout desktop (sidebar, >= 1180px)
+
+A partir de 1180px de largura, `psi-layout`/`pac-layout` deixam de usar a barra de navegação fixa no topo (herdada do breakpoint de 860px) e passam a usar uma **barra lateral fixa**: é o jeito de uma tela grande aproveitar a largura disponível em vez de só esticar uma coluna central (ver `docs/` — motivação veio de feedback de que a versão web "não aproveitava o espaço"). Regras:
+
+- O recuo lateral (`padding-left: 248px`) é aplicado pela classe `app-shell-nav` (em `psi-layout`/`pac-layout`), **não** em `.app-shell` diretamente — a Home pública (`pages/home/home.ts`) também usa `.app-shell`, mas não tem sidebar, e não deve ganhar esse recuo.
+- `shared/pill-nav.ts` já contém um cabeçalho de marca (`.pill-nav-brand`, oculto fora desse breakpoint via CSS) — qualquer novo item de menu some automaticamente na barra lateral; não precisa de markup extra por página.
+- `.dash-grid` (duas colunas, 1.6fr/1fr) e `.cols-2`/`.cols-3` (grades simples) existem em `styles.css` para telas que quiserem usar a largura extra como grade de cards em vez de coluna única — opcionais, nenhuma tela usa ainda. Ao aplicar, lembre que abaixo de 1180px essas classes não têm efeito (viram bloco normal, empilhado) — não depender delas para a ordem do conteúdo no mobile.
+- Não adicionar uma segunda implementação de sidebar por página — é responsabilidade do layout (`psi-layout`/`pac-layout`), não de cada tela.
+
+## Validação de formulários
+
+Todo formulário (novo e os que forem revisados) segue o mesmo padrão — não inventar uma variação por tela:
+
+- **Erro de formato de um campo específico** (obrigatório vazio, e-mail/CPF/CRP/telefone inválido, senhas não conferem) fica **embaixo do próprio input**: `<label class="field" [class.invalid]="tentou() && erroX()">` ao redor do campo + `@if (tentou() && erroX()) { <p class="field-error">{{ erroX() }}</p> }` logo depois do input. Cada campo tem seu próprio `computed()` de erro (`erroNome`, `erroEmail` etc.) — não usar uma lista única de strings (`erros()`) misturando tudo, como era antes.
+- **Erro de regra de negócio** (duplicidade — "CPF já cadastrado", "e-mail já utilizado" — ou erro vindo do backend) **não** é erro de campo: vai num `<div class="alert-banner">` (ou `.alert-banner.info` para avisos não-bloqueantes) no **topo do formulário**, antes dos campos. Nunca misturar os dois tipos no mesmo lugar.
+- Um sinal `tentou` (`signal(false)`) controla quando os erros começam a aparecer — nunca mostrar erro antes da primeira tentativa de envio. No `submit`, sempre: `tentou.set(true)`; se inválido, **não** chama a API/`Store` e foca o primeiro campo inválido (`viewChild` + `.nativeElement.focus()` — ver `focarPrimeiroInvalido()` em `cadastro.ts`/`novo-paciente.ts` como referência).
+- Botão de envio mostra `<span class="spinner"></span>` (ou `.spinner.dark` sobre fundo claro) enquanto `carregando()` — já existe em `styles.css`, não reinventar com emoji/texto piscando.
+- Isto cobre hoje `/entrar`, `/cadastro` e `/psicologa/pacientes/novo` como referência. Repetir o padrão ao revisar os demais formulários (`config`, `meu-site`, `prontuário`, `sessão` etc.) — ainda não convertidos.
 
 ## Stack e estrutura
 

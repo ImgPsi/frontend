@@ -5,6 +5,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 ## [Não lançado]
 
 ### Adicionado
+- Redesign visual e responsividade desktop (primeira leva — ver `CLAUDE.md`, seções "Layout desktop (sidebar)" e "Validação de formulários"):
+  - `styles.css`: tokens de profundidade (`--shadow-sm/lg`, `--danger`, `--surface-2`), foco visível (`:focus-visible`) em todo elemento interativo, sistema de validação (`.field.invalid`, `.field-error`, `.alert-banner`), indicadores de carregamento (`.spinner`, `.skeleton`) e um novo breakpoint `>= 1180px`: o menu (antes barra fixa no topo a partir de 860px) vira uma barra lateral fixa (`.pill-nav` em coluna, com cabeçalho de marca `.pill-nav-brand`), e o conteúdo ganha até 1040px de largura — em vez de só esticar uma coluna central, a versão desktop ampla agora aproveita a largura horizontal (ver doc de responsividade). Utilitários `.dash-grid`/`.cols-2`/`.cols-3` disponíveis para telas que quiserem grade em vez de coluna única (ainda não aplicados a nenhuma tela).
+  - `shared/pill-nav.ts`: cabeçalho de marca (oculto fora do modo sidebar).
+  - `pages/psi/psi-layout.ts`/`pages/pac/pac-layout.ts`: classe `app-shell-nav` para escopar o recuo do conteúdo à sidebar (a Home pública, que também usa `.app-shell` mas não tem menu, não é afetada).
+  - Padrão único de validação de formulário aplicado em `/entrar`, `/cadastro` e `/psicologa/pacientes/novo`: erro de formato de campo (obrigatório, e-mail/CPF/CRP inválido etc.) aparece com borda vermelha + mensagem embaixo do próprio input; erro de regra de negócio (ex.: "CPF já cadastrado", erro do servidor) aparece num alerta global no topo do formulário, nunca misturado com os de campo; ao tentar enviar um formulário inválido, o foco vai para o primeiro campo com erro; botões de envio mostram spinner (`.spinner`) durante `carregando()`.
 - Fase 1 — Login e autenticação: frontend passa a falar com o backend Django real para autenticação.
   - `src/environments/environment.ts`/`environment.prod.ts` com `apiUrl`.
   - `TokenStorage` (guarda o JWT, deriva `login` do token) e `AuthApi` (chamadas HTTP de autenticação).

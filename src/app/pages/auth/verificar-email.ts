@@ -13,9 +13,7 @@ import { Store } from '../../data/store';
  * Depois de confirmar, só mostra o aviso de sucesso — não navega pro
  * painel sozinha. Quem clicou pode ter deixado a aba de cadastro/login
  * aberta, e é ela que detecta a confirmação (via `storage`, ver
- * `ConfirmeEmail`/`TokenStorage`) e navega sozinha; o botão "continuar
- * por aqui" cobre quem abriu o e-mail sem essa outra aba (ex.: no
- * celular).
+ * `ConfirmeEmail`/`TokenStorage`) e navega sozinha.
  */
 @Component({
   selector: 'app-verificar-email',
@@ -38,9 +36,6 @@ import { Store } from '../../data/store';
             Pode fechar esta aba — se você deixou a tela de cadastro ou login aberta em outro lugar, ela já vai
             continuar sozinha.
           </p>
-          <button type="button" class="btn block" style="margin-top: 12px" (click)="continuar()">
-            Continuar por aqui
-          </button>
         </div>
       }
     </div>
@@ -55,7 +50,6 @@ export class VerificarEmail {
 
   protected readonly confirmando = signal(true);
   protected readonly erro = signal('');
-  private tipo: 'psicologa' | 'paciente' | null = null;
 
   constructor() {
     effect(() => {
@@ -67,14 +61,8 @@ export class VerificarEmail {
         this.confirmando.set(false);
         if (!tipo) {
           this.erro.set('Link de confirmação inválido ou expirado. Faça login para reenviar um novo.');
-          return;
         }
-        this.tipo = tipo;
       });
     });
-  }
-
-  protected continuar(): void {
-    this.router.navigateByUrl(this.tipo === 'psicologa' ? '/psicologa' : '/paciente');
   }
 }

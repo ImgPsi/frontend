@@ -203,6 +203,7 @@ textarea.input { resize: vertical; min-height: 90px; line-height: 1.5; }
 }
 .pill-nav a.active { background: var(--primary); color: #fff; }
 .pill-nav a:hover { color: #fff; text-decoration: none; }
+.pill-nav-brand { display: none; }
 
 /* ---------- vazio / toast ---------- */
 .empty { text-align: center; padding: 28px 16px; color: var(--ink-soft); font-size: 14px; }
@@ -345,4 +346,118 @@ button.notice { width: 100%; border: 0; font: inherit; color: var(--ink); text-a
 
   .auth-form-side { flex: 1 1 54%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; }
   .auth-form-side .auth-top, .auth-form-side .auth-card { width: min(420px, 100%); }
+}
+
+/* =========================================================
+   Profundidade, foco e microinterações (reforço de identidade)
+   ========================================================= */
+:root {
+  --shadow-sm: 0 2px 10px rgba(33, 24, 43, .06);
+  --shadow-lg: 0 16px 40px rgba(33, 24, 43, .14);
+  --shadow-focus: 0 0 0 3px rgba(167, 139, 250, .28);
+  --danger: #B4235F;
+  --danger-t: #FCE9F0;
+  --surface-2: #F6F3FA;
+}
+
+/* foco visível e consistente em qualquer elemento interativo navegado por teclado */
+a:focus-visible, button:focus-visible, .input:focus-visible,
+.card-btn:focus-visible, .chip:focus-visible, .btn:focus-visible {
+  outline: 2.5px solid var(--hilite);
+  outline-offset: 2px;
+}
+
+.card { transition: box-shadow .18s ease, transform .18s ease; }
+.card-btn:hover { transform: translateY(-1px); }
+
+/* ---------- validação de formulários (padrão único do app) ----------
+   Todo campo obrigatório usa <label class="field" [class.invalid]="…">;
+   ao marcar erro, a borda fica vermelha e a mensagem aparece logo abaixo,
+   associada ao campo (ver CLAUDE.md, seção "Validação de formulários"). */
+label.field > span .req { color: var(--notif); margin-left: 2px; }
+.field.invalid .input, .field.invalid textarea.input, .field.invalid select.input {
+  border-color: var(--danger);
+  background: var(--danger-t);
+}
+.field.invalid .input:focus, .field.invalid textarea.input:focus, .field.invalid select.input:focus {
+  box-shadow: 0 0 0 3px rgba(180, 35, 95, .18);
+}
+.field-error {
+  display: flex; align-items: flex-start; gap: 6px; color: var(--danger);
+  font-size: 12.5px; margin-top: 6px; line-height: 1.4;
+}
+.field-error::before { content: '!'; flex: 0 0 auto; width: 15px; height: 15px; border-radius: 50%; background: var(--danger); color: #fff; font-size: 10px; font-weight: 800; display: grid; place-items: center; margin-top: 1px; }
+.field-ok { color: var(--pos); font-size: 12.5px; margin-top: 6px; }
+
+/* alerta global de regra de negócio / erro geral — topo do formulário, antes dos campos */
+.alert-banner {
+  display: flex; align-items: flex-start; gap: 10px; border-radius: 14px; padding: 12px 14px;
+  background: var(--danger-t); color: #7A1842; font-size: 13.5px; line-height: 1.45; margin-bottom: 4px;
+  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
+  animation: alerta-in .16s ease;
+}
+.alert-banner .ico { background: var(--danger); flex-shrink: 0; margin-top: 1px; }
+.alert-banner.info { background: var(--hilite-t); color: var(--primary-hover); border-color: color-mix(in srgb, var(--primary) 20%, transparent); }
+.alert-banner.info .ico { background: var(--primary); }
+@keyframes alerta-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ---------- indicadores de carregamento ---------- */
+.spinner {
+  width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, .4);
+  border-top-color: #fff; animation: girar .7s linear infinite; flex: 0 0 auto;
+}
+.spinner.dark { border-color: rgba(33, 24, 43, .18); border-top-color: var(--primary); }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+.skeleton { position: relative; overflow: hidden; background: var(--surface-2); border-radius: 10px; }
+.skeleton::after {
+  content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent);
+  animation: brilho 1.3s ease-in-out infinite;
+}
+@keyframes brilho { to { transform: translateX(100%); } }
+.skeleton-line { height: 13px; margin: 8px 0; }
+.skeleton-card { height: 72px; border-radius: var(--radius); margin-top: 10px; }
+
+/* =========================================================
+   Desktop amplo (>= 1180px): o menu deixa de ser uma barra
+   superior e vira uma barra lateral fixa — aproveita a largura
+   em vez de só alargar a coluna central (ver CLAUDE.md).
+   Abaixo de 1180px nada muda (continua a versão "web" de
+   860px, barra no topo).
+   ========================================================= */
+@media (min-width: 1180px) {
+  .app-shell-nav { max-width: none; padding-left: 248px; }
+
+  .pill-nav {
+    position: fixed; top: 0; left: 0; bottom: auto; transform: none;
+    width: 248px; height: 100vh; max-width: none;
+    flex-direction: column; align-items: stretch; gap: 2px;
+    border-radius: 0; box-shadow: 1px 0 0 var(--line); padding: 20px 14px;
+    overflow-y: auto;
+  }
+  .pill-nav-brand {
+    display: flex !important; align-items: center; gap: 10px; padding: 4px 10px 22px;
+    font-family: var(--font-head); font-weight: 700; font-size: 17px; color: var(--ink);
+  }
+  .pill-nav-brand .logo-mark { width: 28px; height: 28px; font-size: 19px; }
+  .pill-nav a {
+    flex: 0 0 auto; text-align: left; padding: 11px 14px; border-radius: 12px;
+    color: var(--ink-soft); font-size: 14px;
+  }
+  .pill-nav a:hover { background: var(--surface-2); color: var(--ink); }
+  .pill-nav a.active { background: var(--hilite-t); color: var(--primary-hover); box-shadow: none; font-weight: 700; }
+
+  .demo-ribbon { margin-left: 248px; }
+
+  .content { max-width: 1040px; }
+
+  /* grade opcional para telas-dashboard aproveitarem a largura (ex.: Painel) */
+  .dash-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; align-items: start; }
+  .dash-grid > .dash-side .card:first-child { margin-top: 0; }
+
+  .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cols-2 .card { margin-top: 0; }
+  .cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .cols-3 .card { margin-top: 0; }
 }

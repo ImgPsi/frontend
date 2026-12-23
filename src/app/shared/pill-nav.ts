@@ -13,6 +13,7 @@ export interface NavItem {
   imports: [RouterLink, RouterLinkActive],
   template: `
     <nav class="pill-nav">
+      <span class="pill-nav-brand"><span class="logo-mark">i</span> ImgPsi</span>
       @for (item of itens(); track item.link) {
         <a [routerLink]="item.link" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.exact ?? false }">{{ item.label }}</a>
       }

@@ -6,7 +6,7 @@ import { NavItem, PillNav } from '../../shared/pill-nav';
   selector: 'app-pac-layout',
   imports: [RouterOutlet, RouterLink, PillNav],
   template: `
-    <div class="app-shell">
+    <div class="app-shell app-shell-nav">
       <app-pill-nav [itens]="itens" />
       <div class="demo-ribbon">Demonstração do MVP · dados fictícios salvos só neste navegador · <a routerLink="/">trocar visão</a></div>
       <router-outlet />

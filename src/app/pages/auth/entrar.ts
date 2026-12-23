@@ -1,7 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
 import { Store } from '../../data/store';
 import { Toast } from '../../data/toast';
+import { emailValido } from '../../data/util';
 import { ConfirmeEmail } from '../../shared/confirme-email';
 
 @Component({
@@ -32,20 +33,23 @@ import { ConfirmeEmail } from '../../shared/confirme-email';
           <div class="card auth-card">
             <h1>Entrar</h1>
             <p class="lead">Área da psicóloga e do psicólogo.</p>
-            <form (submit)="entrar($event)">
-              <label class="field"><span>E-mail</span>
-                <input class="input" type="email" autocomplete="username" [value]="email()" (input)="email.set($any($event.target).value)" />
-              </label>
-              <label class="field"><span>Senha</span>
-                <input class="input" type="password" autocomplete="current-password" [value]="senha()" (input)="senha.set($any($event.target).value)" />
-              </label>
+            <form (submit)="entrar($event)" novalidate>
               @if (erro()) {
-                <p class="erro">{{ erro() }}</p>
+                <div class="alert-banner"><span class="ico">!</span><span>{{ erro() }}</span></div>
               }
+              <label class="field" [class.invalid]="erroEmail()"><span>E-mail <i class="req">*</i></span>
+                <input #campoEmail class="input" type="email" autocomplete="username" [value]="email()" (input)="email.set($any($event.target).value)" />
+                @if (erroEmail()) { <p class="field-error">{{ erroEmail() }}</p> }
+              </label>
+              <label class="field" [class.invalid]="erroSenha()"><span>Senha <i class="req">*</i></span>
+                <input #campoSenha class="input" type="password" autocomplete="current-password" [value]="senha()" (input)="senha.set($any($event.target).value)" />
+                @if (erroSenha()) { <p class="field-error">{{ erroSenha() }}</p> }
+              </label>
               @if (carregando()) {
                 <p class="hint">Entrando… na primeira vez pode levar até um minuto (o servidor estava "dormindo").</p>
               }
               <button type="submit" class="btn block" style="margin-top: 18px" [disabled]="carregando()">
+                @if (carregando()) { <span class="spinner"></span> }
                 {{ carregando() ? 'Entrando…' : 'Entrar' }}
               </button>
             </form>
@@ -66,10 +70,16 @@ export class Entrar {
   protected readonly erro = signal('');
   protected readonly carregando = signal(false);
   protected readonly naoVerificado = signal<string | null>(null);
+  protected readonly tentou = signal(false);
+
+  protected readonly erroEmail = computed(() => (this.tentou() && !emailValido(this.email()) ? 'Informe um e-mail válido.' : ''));
+  protected readonly erroSenha = computed(() => (this.tentou() && !this.senha() ? 'Informe sua senha.' : ''));
 
   protected async entrar(ev: Event): Promise<void> {
     ev.preventDefault();
+    this.tentou.set(true);
     this.erro.set('');
+    if (this.erroEmail() || this.erroSenha()) return;
     this.carregando.set(true);
     try {
       const resultado = await this.store.entrarPsicologa(this.email(), this.senha());
