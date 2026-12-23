@@ -4,6 +4,7 @@ import { Home } from './pages/home/home';
 import { Entrar } from './pages/auth/entrar';
 import { Cadastro } from './pages/auth/cadastro';
 import { Convite } from './pages/auth/convite';
+import { VerificarEmail } from './pages/auth/verificar-email';
 import { AcessoPaciente } from './pages/auth/acesso-paciente';
 import { Blog } from './pages/blog/blog';
 import { BlogPost } from './pages/blog/blog-post';
@@ -30,6 +31,7 @@ export const routes: Routes = [
   { path: 'entrar', component: Entrar, title: 'Entrar — ImgPsi' },
   { path: 'cadastro', component: Cadastro, title: 'Criar conta — ImgPsi' },
   { path: 'convite/:codigo', component: Convite, title: 'Convite — ImgPsi' },
+  { path: 'verificar-email/:uid/:token', component: VerificarEmail, title: 'Confirmar e-mail — ImgPsi' },
   { path: 'site/:slug', component: Blog, title: 'Blog' },
   { path: 'site/:slug/acesso', component: AcessoPaciente, title: 'Acesso do paciente' },
   { path: 'site/:slug/post/:postId', component: BlogPost, title: 'Blog' },

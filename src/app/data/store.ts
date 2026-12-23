@@ -20,6 +20,31 @@ function mensagemDeErro(erro: unknown, fallback: string): string {
 }
 
 /**
+ * O backend manda um `codigo` (além da mensagem) quando o front precisa
+ * reagir de um jeito especial ao erro — hoje só existe
+ * `"email_nao_verificado"` (ver `docs/decisions/0001-...` do backend),
+ * pra mostrar "reenviar confirmação" em vez do erro genérico de login.
+ */
+function codigoDeErro(erro: unknown): string | undefined {
+  const codigo = (erro as { error?: { codigo?: unknown } })?.error?.codigo;
+  return Array.isArray(codigo) && typeof codigo[0] === 'string' ? codigo[0] : undefined;
+}
+
+/** Resultado de uma tentativa de login — telas tratam `'nao_verificado'` mostrando "reenviar confirmação". */
+export type ResultadoLogin = 'ok' | 'nao_verificado' | 'erro';
+
+/**
+ * Resultado de um cadastro/autocadastro/ativação de convite. `verificado:
+ * false` é o caminho normal (ver ADR do backend: nunca loga na hora, fica
+ * esperando a confirmação do e-mail); `verificado: true` só acontece na
+ * ativação de convite de uma conta que já tinha confirmado antes.
+ */
+export type ResultadoCadastro =
+  | { ok: true; verificado: false; email: string }
+  | { ok: true; verificado: true }
+  | { ok: false; erro: string };
+
+/**
  * Estado da demonstração (MVP sem backend).
  * Tudo fica em memória e é salvo no localStorage do navegador.
  * Quando o backend Django existir, este serviço passa a chamar a API — as telas não mudam.
@@ -363,7 +388,7 @@ export class Store {
    * id real que a API devolveu, em vez de um id inventado no navegador.
    */
 
-  async entrarPsicologa(email: string, senha: string): Promise<boolean> {
+  async entrarPsicologa(email: string, senha: string): Promise<ResultadoLogin> {
     try {
       const resp = await firstValueFrom(this.authApi.loginPsicologa(email.trim(), senha));
       this.tokens.definir(resp.access, resp.refresh);
@@ -372,14 +397,14 @@ export class Store {
         { nomeCompleto: resp.psicologa.nomeCompleto, email: email.trim().toLowerCase() },
         { slug: resp.psicologa.slug, nomeExibicao: resp.psicologa.nomeCompleto },
       );
-      return true;
-    } catch {
-      return false;
+      return 'ok';
+    } catch (erro) {
+      return codigoDeErro(erro) === 'email_nao_verificado' ? 'nao_verificado' : 'erro';
     }
   }
 
-  /** Retorna uma mensagem de erro ou null quando deu certo. */
-  async cadastrarPsicologa(dados: NovaPsicologa): Promise<string | null> {
+  /** Nunca loga na hora: a conta só vira utilizável depois de confirmar o e-mail (ver ADR do backend). */
+  async cadastrarPsicologa(dados: NovaPsicologa): Promise<ResultadoCadastro> {
     try {
       const resp = await firstValueFrom(
         this.authApi.cadastrarPsicologa({
@@ -390,15 +415,9 @@ export class Store {
           senha: dados.senha,
         }),
       );
-      this.tokens.definir(resp.access, resp.refresh);
-      this.garantirPsicologaLocal(
-        String(resp.psicologa.id),
-        { nomeCompleto: resp.psicologa.nomeCompleto, email: dados.email.trim().toLowerCase(), cpf: dados.cpf, crp: dados.crp.trim() },
-        { slug: resp.psicologa.slug, nomeExibicao: resp.psicologa.nomeCompleto },
-      );
-      return null;
+      return { ok: true, verificado: false, email: resp.email };
     } catch (erro) {
-      return mensagemDeErro(erro, 'Não foi possível criar a conta.');
+      return { ok: false, erro: mensagemDeErro(erro, 'Não foi possível criar a conta.') };
     }
   }
 
@@ -427,23 +446,23 @@ export class Store {
     );
   }
 
-  async entrarPaciente(psiId: string, email: string, senha: string): Promise<boolean> {
+  async entrarPaciente(psiId: string, email: string, senha: string): Promise<ResultadoLogin> {
     const slug = this.psiPorId(psiId)?.site.slug;
-    if (!slug) return false;
+    if (!slug) return 'erro';
     try {
       const resp = await firstValueFrom(this.authApi.loginPaciente(slug, email.trim(), senha));
       this.tokens.definir(resp.access, resp.refresh);
       this.aplicarLoginPaciente(resp, { email: email.trim().toLowerCase(), ativo: true });
-      return true;
-    } catch {
-      return false;
+      return 'ok';
+    } catch (erro) {
+      return codigoDeErro(erro) === 'email_nao_verificado' ? 'nao_verificado' : 'erro';
     }
   }
 
-  /** Cadastro feito pelo próprio paciente a partir do blog. Retorna erro ou null. */
-  async cadastrarPaciente(psiId: string, dados: NovoPaciente & { senha: string }): Promise<string | null> {
+  /** Cadastro feito pelo próprio paciente a partir do blog. Nunca loga na hora — ver `cadastrarPsicologa`. */
+  async cadastrarPaciente(psiId: string, dados: NovoPaciente & { senha: string }): Promise<ResultadoCadastro> {
     const slug = this.psiPorId(psiId)?.site.slug;
-    if (!slug) return 'Psicóloga não encontrada.';
+    if (!slug) return { ok: false, erro: 'Psicóloga não encontrada.' };
     try {
       const resp = await firstValueFrom(
         this.authApi.cadastrarPaciente(slug, {
@@ -457,37 +476,68 @@ export class Store {
           responsavelCpf: dados.responsavelCpf,
         }),
       );
-      this.tokens.definir(resp.access, resp.refresh);
-      this.aplicarLoginPaciente(resp, {
-        cpf: dados.cpf,
-        nascimento: dados.nascimento,
-        telefone: dados.telefone,
-        email: dados.email.trim().toLowerCase(),
-        responsavelNome: dados.responsavelNome,
-        responsavelCpf: dados.responsavelCpf,
-        ativo: true,
-      });
-      return null;
+      return { ok: true, verificado: false, email: resp.email };
     } catch (erro) {
-      return mensagemDeErro(erro, 'Não foi possível concluir o cadastro.');
+      return { ok: false, erro: mensagemDeErro(erro, 'Não foi possível concluir o cadastro.') };
     }
   }
 
-  async ativarConvite(codigo: string, senha: string): Promise<boolean> {
+  /**
+   * Ativação de convite: se a conta já tinha e-mail confirmado antes
+   * (reativação), a resposta já vem com tokens e loga direto; senão,
+   * mesma regra do cadastro — fica pendente até confirmar.
+   */
+  async ativarConvite(codigo: string, senha: string): Promise<ResultadoCadastro> {
     try {
       const resp = await firstValueFrom(this.authApi.ativarConvite(codigo, senha));
+      if ('access' in resp) {
+        this.tokens.definir(resp.access, resp.refresh);
+        this.aplicarLoginPaciente(resp, { ativo: true }, { convite: codigo });
+        return { ok: true, verificado: true };
+      }
+      return { ok: true, verificado: false, email: resp.email };
+    } catch (erro) {
+      return { ok: false, erro: mensagemDeErro(erro, 'Não foi possível ativar o convite.') };
+    }
+  }
+
+  /**
+   * Chamado pela tela `/verificar-email/:uid/:token` (o link clicado no
+   * e-mail). Confirma e já loga — devolve o papel de quem confirmou, pra
+   * tela saber pra onde navegar (`/psicologa` ou `/paciente`).
+   */
+  async verificarEmail(uid: string, token: string): Promise<'psicologa' | 'paciente' | null> {
+    try {
+      const resp = await firstValueFrom(this.authApi.verificarEmail(uid, token));
       this.tokens.definir(resp.access, resp.refresh);
-      this.aplicarLoginPaciente(resp, { ativo: true }, { convite: codigo });
-      return true;
+      if ('paciente' in resp) {
+        this.aplicarLoginPaciente(resp, { email: resp.email.toLowerCase(), ativo: true });
+        return 'paciente';
+      }
+      this.garantirPsicologaLocal(
+        String(resp.psicologa.id),
+        { nomeCompleto: resp.psicologa.nomeCompleto, email: resp.email.toLowerCase() },
+        { slug: resp.psicologa.slug, nomeExibicao: resp.psicologa.nomeCompleto },
+      );
+      return 'psicologa';
     } catch {
-      return false;
+      return null;
+    }
+  }
+
+  /** "Reenviar confirmação" — sempre "sucede" pro chamador (o backend nunca revela se o e-mail existe). */
+  async reenviarVerificacao(email: string): Promise<void> {
+    try {
+      await firstValueFrom(this.authApi.reenviarVerificacao(email.trim().toLowerCase()));
+    } catch {
+      /* best-effort — nada a fazer aqui além de deixar a tela convidar a tentar de novo mais tarde */
     }
   }
 
   /** Entrada rápida da tela inicial da demonstração — usa o login real com as credenciais de demo. */
   async entrarDemo(tipo: 'psicologa' | 'paciente'): Promise<boolean> {
-    if (tipo === 'psicologa') return this.entrarPsicologa('isabela@exemplo.com', 'demo123');
-    return this.entrarPaciente('isa', 'rafael@exemplo.com', 'demo123');
+    if (tipo === 'psicologa') return (await this.entrarPsicologa('isabela@exemplo.com', 'demo123')) === 'ok';
+    return (await this.entrarPaciente('isa', 'rafael@exemplo.com', 'demo123')) === 'ok';
   }
 
   async trocarSenha(atual: string, nova: string): Promise<boolean> {

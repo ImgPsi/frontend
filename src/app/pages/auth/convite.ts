@@ -2,6 +2,7 @@ import { Component, effect, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Store } from '../../data/store';
 import { Toast } from '../../data/toast';
+import { ConfirmeEmail } from '../../shared/confirme-email';
 
 /**
  * `i.psicologa`/`i.paciente` vêm da API de verdade (Fase 1) — por isso só
@@ -10,6 +11,7 @@ import { Toast } from '../../data/toast';
  */
 @Component({
   selector: 'app-convite',
+  imports: [ConfirmeEmail],
   template: `
     <div class="auth-page">
       <div class="auth-top">
@@ -17,6 +19,8 @@ import { Toast } from '../../data/toast';
       </div>
       @if (carregando()) {
         <div class="card auth-card empty">Carregando convite…</div>
+      } @else if (contaCriada(); as emailPendente) {
+        <app-confirme-email [email]="emailPendente" />
       } @else if (info(); as i) {
         <div class="card auth-card">
           <span class="eyebrow">Convite</span>
@@ -67,6 +71,7 @@ export class Convite {
   protected readonly senha = signal('');
   protected readonly senha2 = signal('');
   protected readonly erro = signal('');
+  protected readonly contaCriada = signal<string | null>(null);
 
   constructor() {
     effect(() => {
@@ -86,11 +91,16 @@ export class Convite {
     this.erro.set('');
     this.ativando.set(true);
     try {
-      if (await this.store.ativarConvite(this.codigo(), this.senha())) {
+      const resultado = await this.store.ativarConvite(this.codigo(), this.senha());
+      if (!resultado.ok) {
+        this.erro.set(resultado.erro);
+        return;
+      }
+      if (resultado.verificado) {
         this.toast.show('Acesso ativado! Bem-vindo(a).');
         this.router.navigateByUrl('/paciente');
       } else {
-        this.erro.set('Não foi possível ativar este convite.');
+        this.contaCriada.set(resultado.email);
       }
     } finally {
       this.ativando.set(false);

@@ -1,12 +1,13 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Store } from '../../data/store';
-import { Toast } from '../../data/toast';
 import { cpfValido, emailValido, formatarCpf, idade, telefoneValido } from '../../data/util';
+import { ConfirmeEmail } from '../../shared/confirme-email';
 
 /** Entrada do paciente: aparece quando ele clica em "Agendar" no blog de uma psicóloga. */
 @Component({
   selector: 'app-acesso-paciente',
+  imports: [ConfirmeEmail],
   template: `
     <div class="auth-page">
       @if (psi(); as p) {
@@ -26,6 +27,9 @@ import { cpfValido, emailValido, formatarCpf, idade, telefoneValido } from '../.
             </div>
           </div>
 
+          @if (naoVerificado(); as emailPendente) {
+            <app-confirme-email [email]="emailPendente" />
+          } @else {
           <div class="tabs">
             <button type="button" [class.on]="aba() === 'entrar'" (click)="aba.set('entrar')">Já tenho cadastro</button>
             <button type="button" [class.on]="aba() === 'cadastro'" (click)="aba.set('cadastro')">Primeira vez</button>
@@ -50,6 +54,8 @@ import { cpfValido, emailValido, formatarCpf, idade, telefoneValido } from '../.
               </button>
             </form>
             <p class="hint">Demonstração: rafael&#64;exemplo.com / demo123 <button type="button" class="link-btn" (click)="preencher()">Preencher</button></p>
+          } @else if (contaCriada(); as emailCriado) {
+            <app-confirme-email [email]="emailCriado" />
           } @else {
             <form (submit)="cadastrar($event)">
               <label class="field"><span>Nome completo <i class="req">*</i></span>
@@ -97,6 +103,7 @@ import { cpfValido, emailValido, formatarCpf, idade, telefoneValido } from '../.
             </form>
             <p class="hint">Demonstração: os dados ficam só neste navegador. Não use sua senha real.</p>
           }
+          }
         </div>
         </div>
       } @else {
@@ -110,7 +117,6 @@ import { cpfValido, emailValido, formatarCpf, idade, telefoneValido } from '../.
 export class AcessoPaciente {
   readonly slug = input<string>('');
   private readonly store = inject(Store);
-  private readonly toast = inject(Toast);
   protected readonly router = inject(Router);
 
   protected readonly psi = computed(() => this.store.psiPorSlug(this.slug()));
@@ -128,6 +134,8 @@ export class AcessoPaciente {
   protected readonly tentou = signal(false);
   protected readonly erroServidor = signal('');
   protected readonly carregando = signal(false);
+  protected readonly naoVerificado = signal<string | null>(null);
+  protected readonly contaCriada = signal<string | null>(null);
 
   protected readonly fmtCpf = formatarCpf;
   protected readonly menor = computed(() => !!this.nascimento() && idade(this.nascimento()) < 18);
@@ -171,8 +179,11 @@ export class AcessoPaciente {
     this.erro.set('');
     this.carregando.set(true);
     try {
-      if (await this.store.entrarPaciente(p.id, this.email(), this.senha())) {
+      const resultado = await this.store.entrarPaciente(p.id, this.email(), this.senha());
+      if (resultado === 'ok') {
         this.router.navigateByUrl('/paciente/agendar');
+      } else if (resultado === 'nao_verificado') {
+        this.naoVerificado.set(this.email().trim());
       } else {
         this.erro.set('E-mail ou senha incorretos.');
       }
@@ -189,7 +200,7 @@ export class AcessoPaciente {
     if (!p || this.errosCadastro().length) return;
     this.carregando.set(true);
     try {
-      const erro = await this.store.cadastrarPaciente(p.id, {
+      const resultado = await this.store.cadastrarPaciente(p.id, {
         nome: this.nome(),
         cpf: this.cpf(),
         nascimento: this.nascimento(),
@@ -199,12 +210,11 @@ export class AcessoPaciente {
         responsavelNome: this.menor() ? this.respNome() : undefined,
         responsavelCpf: this.menor() ? this.respCpf() : undefined,
       });
-      if (erro) {
-        this.erroServidor.set(erro);
+      if (!resultado.ok) {
+        this.erroServidor.set(resultado.erro);
         return;
       }
-      this.toast.show('Cadastro feito! Agora escolha o seu horário.');
-      this.router.navigateByUrl('/paciente/agendar');
+      this.contaCriada.set(resultado.verificado ? this.email().trim() : resultado.email);
     } finally {
       this.carregando.set(false);
     }

@@ -23,6 +23,31 @@ export interface ConviteInfoResponse {
 }
 
 /**
+ * Resposta de cadastro/ativação de convite quando a conta ainda não tem
+ * e-mail confirmado (ver `docs/decisions/0001-confirmacao-de-email-obrigatoria.md`
+ * do backend): sem tokens — só confirmando o e-mail é que dá pra entrar.
+ */
+export interface CadastroPendenteResponse {
+  detail: string;
+  email: string;
+}
+
+export interface CadastroPsicologaPendenteResponse extends CadastroPendenteResponse {
+  psicologa: { slug: string };
+}
+
+export interface CadastroPacientePendenteResponse extends CadastroPendenteResponse {
+  paciente: { nome: string };
+  psicologa: { slug: string };
+}
+
+/** `ativarConvite` só devolve tokens direto quando a conta já estava confirmada antes (reativação). */
+export type AtivarConviteResponseBody = LoginPacienteResponse | CadastroPacientePendenteResponse;
+
+/** Resposta de `POST /verificar-email/` — mesmo formato de um login, mas sempre com `email` (ver backend). */
+export type VerificarEmailResponse = (LoginPsicologaResponse | LoginPacienteResponse) & { email: string };
+
+/**
  * Chamadas HTTP de autenticação (Fase 1 — ver `docs/fases/01-login.md`).
  * Só o `Store` fala com este serviço; as telas continuam falando só com
  * o `Store`, como antes de existir backend.
@@ -42,8 +67,8 @@ export class AuthApi {
     cpf: string;
     crp: string;
     senha: string;
-  }): Observable<LoginPsicologaResponse> {
-    return this.http.post<LoginPsicologaResponse>(`${this.base}/psicologa/cadastro/`, {
+  }): Observable<CadastroPsicologaPendenteResponse> {
+    return this.http.post<CadastroPsicologaPendenteResponse>(`${this.base}/psicologa/cadastro/`, {
       nome_completo: dados.nomeCompleto,
       email: dados.email,
       cpf: dados.cpf,
@@ -68,8 +93,8 @@ export class AuthApi {
       responsavelNome?: string;
       responsavelCpf?: string;
     },
-  ): Observable<LoginPacienteResponse> {
-    return this.http.post<LoginPacienteResponse>(`${this.base}/paciente/cadastro/`, {
+  ): Observable<CadastroPacientePendenteResponse> {
+    return this.http.post<CadastroPacientePendenteResponse>(`${this.base}/paciente/cadastro/`, {
       slug,
       nome: dados.nome,
       cpf: dados.cpf,
@@ -86,8 +111,18 @@ export class AuthApi {
     return this.http.get<ConviteInfoResponse>(`${this.base}/paciente/convite/${codigo}/`);
   }
 
-  ativarConvite(codigo: string, senha: string): Observable<LoginPacienteResponse> {
-    return this.http.post<LoginPacienteResponse>(`${this.base}/paciente/convite/ativar/`, { codigo, senha });
+  ativarConvite(codigo: string, senha: string): Observable<AtivarConviteResponseBody> {
+    return this.http.post<AtivarConviteResponseBody>(`${this.base}/paciente/convite/ativar/`, { codigo, senha });
+  }
+
+  /** O link de confirmação (`/verificar-email/:uid/:token`) chama isto — confirma e já loga. */
+  verificarEmail(uid: string, token: string): Observable<VerificarEmailResponse> {
+    return this.http.post<VerificarEmailResponse>(`${this.base}/verificar-email/`, { uid, token });
+  }
+
+  /** Nunca revela se o e-mail existe/já foi confirmado — a resposta é sempre "ok" (ver backend). */
+  reenviarVerificacao(email: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/reenviar-verificacao/`, { email });
   }
 
   refresh(refresh: string): Observable<{ access: string }> {

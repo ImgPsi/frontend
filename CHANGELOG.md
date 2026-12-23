@@ -23,6 +23,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 - `environment.prod.ts` atualizado com a URL real do backend em produção (`https://imgpsi.onrender.com/api`).
 - `src/app/data/recurso-remoto.ts` (`criarRecursoRemoto()`): utilitário de cache/estado de requisição em signals (dados/carregando/erro + dedupe de chamadas concorrentes + `invalidar()`/`definir()`), preparando o padrão que as telas de negócio vão usar a partir da Fase 2 para buscar dado de API sem refazer a requisição nem piscar loading só por causa de navegação entre telas. Investigação: hoje nenhuma tela de negócio fala com API (só o login, Fase 1), então o sintoma relatado (refetch/spinner ao voltar pra uma tela) não reproduz no código atual — isso é trabalho preventivo para a próxima fase, ver `CLAUDE.md`.
+- Confirmação de e-mail obrigatória (acompanha o backend — ver ADR 0001 lá): cadastro, autocadastro de paciente e ativação de convite não logam mais na hora; agora mostram o cartão "confirme seu e-mail" (`shared/confirme-email.ts`, componente `ConfirmeEmail`, com botão de reenviar) até o link do e-mail ser clicado.
+  - `AuthApi`: `cadastrarPsicologa`/`cadastrarPaciente`/`ativarConvite` mudaram de tipo de retorno (não trazem mais tokens no caminho normal); novos métodos `verificarEmail(uid, token)` e `reenviarVerificacao(email)`.
+  - `Store`: `entrarPsicologa`/`entrarPaciente` agora retornam `ResultadoLogin` (`'ok' | 'nao_verificado' | 'erro'`) em vez de `boolean`; `cadastrarPsicologa`/`cadastrarPaciente`/`ativarConvite` agora retornam `ResultadoCadastro` em vez de `string | null`/`boolean`; novos métodos `verificarEmail`/`reenviarVerificacao`. Ver seção própria no `CLAUDE.md`.
+  - Nova rota pública `/verificar-email/:uid/:token` (`pages/auth/verificar-email.ts`) — é a página que o link do e-mail abre.
+  - Telas atualizadas para o novo contrato: `pages/auth/entrar.ts`, `pages/auth/cadastro.ts`, `pages/auth/acesso-paciente.ts`, `pages/auth/convite.ts`.
 
 ### Corrigido
 - `.auth-visual` (painel de apresentação roxo de `/entrar` e `/cadastro`) ficava sem nenhum estilo abaixo de `860px`, aparecendo como texto cru acima do formulário no celular; agora só existe no layout de duas colunas do desktop (`display: none` por padrão, `flex` a partir de `860px`).

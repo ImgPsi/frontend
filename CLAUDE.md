@@ -83,6 +83,17 @@ Hoje só a Fase 1 (login) fala com o backend; por isso ainda **não existe** nen
 
 Um recurso por domínio de dado (ex.: um para pacientes, outro para a agenda), normalmente guardado como propriedade do `Store` do mesmo jeito que os `computed()` de hoje — a tela continua só lendo um signal, como sempre leu.
 
+## Confirmação de e-mail (Fase 1 — ver ADR 0001 do backend)
+
+Cadastro de psicóloga, autocadastro de paciente e ativação de convite **nunca logam na hora**: o backend manda um e-mail de confirmação e só libera o acesso quando o link é clicado (ver `docs/decisions/0001-confirmacao-de-email-obrigatoria.md` no repositório `backend`). Isso molda o `Store`:
+
+- `cadastrarPsicologa`/`cadastrarPaciente`/`ativarConvite` retornam `ResultadoCadastro` (`{ ok: true; verificado: false; email }` no caminho normal — mostre `<app-confirme-email [email]="..." />`; `{ ok: true; verificado: true }` só na reativação de um convite de conta que já era confirmada; `{ ok: false; erro }` em erro) em vez de logar/navegar direto.
+- `entrarPsicologa`/`entrarPaciente` retornam `ResultadoLogin` (`'ok' | 'nao_verificado' | 'erro'`) — `'nao_verificado'` é um login com senha certa mas e-mail ainda não confirmado; mostre o mesmo `<app-confirme-email>` em vez do erro genérico.
+- `verificarEmail(uid, token)` é chamado pela tela `/verificar-email/:uid/:token` (`pages/auth/verificar-email.ts`) — é o link que o e-mail abre; confirma e já loga.
+- `reenviarVerificacao(email)` é o botão "não recebi" do `<app-confirme-email>` (componente em `shared/confirme-email.ts`) — sempre "sucede" do ponto de vista da tela, porque o backend nunca revela se o e-mail existe (evita vazar quem tem conta).
+
+Qualquer tela nova que crie conta ou precise de login segue esse mesmo contrato — não reintroduzir um retorno `boolean` simples pra login/cadastro.
+
 ## Roadmap e próximos passos
 
 O roadmap de fases completo está em `docs/FASES.md`; o plano técnico detalhado da fase em andamento fica em `docs/fases/NN-nome.md` (hoje, `docs/fases/01-login.md`). Antes de começar trabalho novo, confira ali qual fase está ativa — não adiante funcionalidade de uma fase futura sem que a base da fase atual (ex.: autenticação real) já exista, mesmo que pareça mais rápido simular mais uma coisa.

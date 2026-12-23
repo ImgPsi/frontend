@@ -1,11 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Store } from '../../data/store';
-import { Toast } from '../../data/toast';
 import { cpfValido, crpValido, emailValido, formatarCpf } from '../../data/util';
+import { ConfirmeEmail } from '../../shared/confirme-email';
 
 @Component({
   selector: 'app-cadastro',
+  imports: [ConfirmeEmail],
   template: `
     <div class="auth-page">
       <aside class="auth-visual">
@@ -25,6 +26,9 @@ import { cpfValido, crpValido, emailValido, formatarCpf } from '../../data/util'
           <span class="grow"></span>
           <span class="logo"><span class="logo-mark">i</span> ImgPsi</span>
         </div>
+      @if (contaCriada(); as email) {
+        <app-confirme-email [email]="email" />
+      } @else {
       <div class="card auth-card">
         <h1>Criar conta</h1>
         <p class="lead">Para psicólogas e psicólogos com registro ativo no CRP.</p>
@@ -66,6 +70,7 @@ import { cpfValido, crpValido, emailValido, formatarCpf } from '../../data/util'
         <button type="button" class="btn ghost block" style="margin-top: 6px" (click)="ir('/entrar')">Já tenho conta · Entrar</button>
       </div>
       <p class="hint auth-card" style="text-align: center">Demonstração: os dados ficam só neste navegador. Não use sua senha real.</p>
+      }
       </div>
     </div>
   `,
@@ -73,7 +78,6 @@ import { cpfValido, crpValido, emailValido, formatarCpf } from '../../data/util'
 export class Cadastro {
   private readonly store = inject(Store);
   private readonly router = inject(Router);
-  private readonly toast = inject(Toast);
 
   protected readonly nome = signal('');
   protected readonly email = signal('');
@@ -85,6 +89,7 @@ export class Cadastro {
   protected readonly tentou = signal(false);
   protected readonly erroServidor = signal('');
   protected readonly carregando = signal(false);
+  protected readonly contaCriada = signal<string | null>(null);
 
   protected readonly fmtCpf = formatarCpf;
 
@@ -108,19 +113,18 @@ export class Cadastro {
     if (this.erros().length) return;
     this.carregando.set(true);
     try {
-      const erro = await this.store.cadastrarPsicologa({
+      const resultado = await this.store.cadastrarPsicologa({
         nomeCompleto: this.nome(),
         email: this.email(),
         cpf: this.cpf(),
         crp: this.crp(),
         senha: this.senha(),
       });
-      if (erro) {
-        this.erroServidor.set(erro);
+      if (!resultado.ok) {
+        this.erroServidor.set(resultado.erro);
         return;
       }
-      this.toast.show('Conta criada! Complete seu perfil e seus horários.', 4000);
-      this.router.navigateByUrl('/psicologa/config');
+      this.contaCriada.set(resultado.verificado ? this.email().trim() : resultado.email);
     } finally {
       this.carregando.set(false);
     }
