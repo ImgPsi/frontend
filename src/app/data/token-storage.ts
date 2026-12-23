@@ -65,6 +65,21 @@ export class TokenStorage {
         /* sem persistência */
       }
     });
+
+    // Confirmar o e-mail abre o link numa aba nova (ver `VerificarEmail`) — a aba
+    // original, que ficou esperando no card "Confirme seu e-mail", nunca grava
+    // nada no localStorage sozinha, então não dispara o próprio evento `storage`
+    // (o navegador só manda esse evento pras OUTRAS abas, nunca pra quem escreveu).
+    // Reidratar o signal aqui é o que deixa `login()` (e quem depende dele, como
+    // `ConfirmeEmail`) reagir na hora, sem precisar que o usuário recarregue nada.
+    window.addEventListener('storage', (evento) => {
+      if (evento.key !== CHAVE) return;
+      try {
+        this.tokens.set(evento.newValue ? (JSON.parse(evento.newValue) as Tokens) : { access: null, refresh: null });
+      } catch {
+        /* evento com valor malformado: ignora, mantém o estado atual */
+      }
+    });
   }
 
   definir(access: string, refresh: string): void {

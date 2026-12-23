@@ -311,6 +311,21 @@ export class Store {
         /* sem persistência (ex.: cota cheia por muitas imagens) */
       }
     });
+
+    // Mesma ideia do `TokenStorage`: quando a confirmação de e-mail acontece em
+    // outra aba (o link abre em aba nova), é lá que `garantirPsicologaLocal`/
+    // `garantirPacienteLocal` gravam o perfil pela primeira vez — sem isso aqui,
+    // a aba original ficaria logada (tokens já sincronizados) mas sem achar o
+    // slug/nome da psicóloga, porque seu `state` em memória nunca foi atualizado.
+    window.addEventListener('storage', (evento) => {
+      if (evento.key !== STORAGE_KEY || !evento.newValue) return;
+      try {
+        const s = JSON.parse(evento.newValue) as DemoState;
+        if (s?.versao === VERSAO && s.psicologas?.length) this.state.set(s);
+      } catch {
+        /* evento com valor malformado: ignora, mantém o estado atual */
+      }
+    });
   }
 
   // ---------------------------------------------------------------------------
