@@ -43,6 +43,7 @@ Um app nativo empacotado (Capacitor) só é avaliado na Fase 11 do roadmap, e me
 | Estilo | CSS puro com variáveis (paleta em `styles.css`); sem biblioteca de componentes |
 | Estado | `Store` (signals) em `src/app/data/store.ts`, hoje também responsável por persistir no `localStorage` |
 | Backend | Nenhum ainda — ver `docs/FASES.md`. Quando existir, consumido via `HttpClient`, sem trocar a interface pública do `Store` |
+| Cache de dado de API | `criarRecursoRemoto()` em `src/app/data/recurso-remoto.ts` — ver seção própria abaixo. Toda tela que a partir da Fase 2+ passar a buscar dado de negócio numa API usa isso, para não repetir o problema de recarregar/piscar loading só por causa de navegação |
 
 ```
 public/                 # favicon, foto padrão do blog, manifest PWA
@@ -68,6 +69,19 @@ src/
 - **Guards funcionais** (`CanActivateFn`), como em `data/guards.ts` — não voltar para guards baseados em classe.
 - Nunca commitar senha, token ou dado real de paciente — nem nos dados de demonstração. As credenciais de demo (`isabela@exemplo.com` / `demo123`) existem só para apresentação e devem continuar óbvias como tal.
 - Paleta e identidade visual do **app** ficam em `styles.css`; não confundir com a personalização de cor/fonte que cada psicóloga escolhe para o **próprio blog** (`SiteConfig`, tela "Meu site") — são duas coisas independentes.
+
+## Cache de dados de API (telas ligadas a partir da Fase 2+)
+
+Hoje só a Fase 1 (login) fala com o backend; por isso ainda **não existe** nenhuma tela buscando pacientes/agenda/site etc. numa API — isso é o que a Fase 2 em diante vai fazer, uma tela de cada vez (ver `docs/FASES.md`). Para que essa transição não reintroduza o problema clássico de SPA — tela recarregando dado que já tinha, ou mostrando loading de novo só porque o usuário navegou pra fora e voltou — toda busca de dado de negócio numa API **deve** usar `criarRecursoRemoto()` (`src/app/data/recurso-remoto.ts`) em vez de um `HttpClient`/`ngOnInit` cru:
+
+- `recurso.dados()` — último valor carregado (fica disponível entre navegações; a tela não refaz a requisição só por ter sido remontada).
+- `recurso.carregando()` — só fica `true` durante uma requisição de verdade; não liga de novo ao reaproveitar cache.
+- `recurso.erro()` — mensagem de erro, se a última tentativa falhou (não é apagada por um sucesso anterior — ver o código).
+- `recurso.carregar()` — chamado no `constructor`/efeito da tela (fire-and-forget); busca só se ainda não tem dado em cache, e deduplica chamadas concorrentes (duas telas pedindo o mesmo recurso ao mesmo tempo não viram duas requisições).
+- `recurso.invalidar()` — chame depois de uma operação que altera esse dado (criar/editar/excluir), inclusive se a mudança foi feita por **outra** tela/fluxo que também usa o mesmo recurso. Não busca na hora; só marca para a próxima `carregar()` buscar de novo.
+- `recurso.definir(valor)` — quando a própria tela já recebeu o valor novo (ex.: resposta de um POST de edição) e não faz sentido buscar de novo o que acabamos de receber.
+
+Um recurso por domínio de dado (ex.: um para pacientes, outro para a agenda), normalmente guardado como propriedade do `Store` do mesmo jeito que os `computed()` de hoje — a tela continua só lendo um signal, como sempre leu.
 
 ## Roadmap e próximos passos
 

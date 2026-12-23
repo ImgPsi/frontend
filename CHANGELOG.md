@@ -22,6 +22,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - `docs/decisions/template.md` para registrar decisões arquiteturais (ADR).
 
 - `environment.prod.ts` atualizado com a URL real do backend em produção (`https://imgpsi.onrender.com/api`).
+- `src/app/data/recurso-remoto.ts` (`criarRecursoRemoto()`): utilitário de cache/estado de requisição em signals (dados/carregando/erro + dedupe de chamadas concorrentes + `invalidar()`/`definir()`), preparando o padrão que as telas de negócio vão usar a partir da Fase 2 para buscar dado de API sem refazer a requisição nem piscar loading só por causa de navegação entre telas. Investigação: hoje nenhuma tela de negócio fala com API (só o login, Fase 1), então o sintoma relatado (refetch/spinner ao voltar pra uma tela) não reproduz no código atual — isso é trabalho preventivo para a próxima fase, ver `CLAUDE.md`.
 
 ### Corrigido
 - `.auth-visual` (painel de apresentação roxo de `/entrar` e `/cadastro`) ficava sem nenhum estilo abaixo de `860px`, aparecendo como texto cru acima do formulário no celular; agora só existe no layout de duas colunas do desktop (`display: none` por padrão, `flex` a partir de `860px`).
